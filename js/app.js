@@ -123,9 +123,44 @@
     const slot = $('mascotSlot');
     if (settings.mascotUrl && settings.mascotUrl.trim()) {
       slot.innerHTML = `<img src="${escapeHtml(settings.mascotUrl.trim())}" alt="Snoopy Mascot" />`;
-    } else if (ICONS.hero) {
-      slot.innerHTML = ICONS.hero;
+    } else if (ICONS.total) {
+      slot.innerHTML = ICONS.total;
     }
+  }
+
+  function renderHeroQuickMembers() {
+    const el = $('heroQuickMembers');
+    if (!el) return;
+    const members = state.data.members || ['Anh Huấn', 'Snoopy'];
+    const items = [
+      { value: 'all', label: `📚 Cả tủ (${state.data.books.length})` },
+      ...members.map((m) => {
+        const cnt = state.data.books.filter((b) => b.owner === m || b.currentHolder === m).length;
+        return { value: m, label: `👤 ${m} (${cnt})` };
+      }),
+      {
+        value: 'Chung',
+        label: `🤝 Sách Chung (${state.data.books.filter((b) => b.owner === 'Chung').length})`
+      }
+    ];
+    el.innerHTML = items.map((it) => `
+      <button type="button" class="hero-member-pill ${state.member === it.value ? 'active' : ''}" data-hero-member="${escapeHtml(it.value)}">
+        ${escapeHtml(it.label)}
+      </button>
+    `).join('');
+
+    el.querySelectorAll('[data-hero-member]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.member = btn.dataset.heroMember;
+        $('filterMember').value = state.member;
+        if (state.activeTab === 'activity' || state.activeTab === 'budget') {
+          state.activeTab = 'all';
+          $('statusTabs').querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.status === 'all'));
+        }
+        renderHeroQuickMembers();
+        renderBooks();
+      });
+    });
   }
 
   function updateSyncIndicator(status, message) {
@@ -517,6 +552,7 @@
 
   function renderAll() {
     populateDropdowns();
+    renderHeroQuickMembers();
     renderDailyQuote();
     renderKPIs();
     renderBooks();
@@ -1308,6 +1344,7 @@
   });
   $('filterMember').addEventListener('change', (e) => {
     state.member = e.target.value;
+    renderHeroQuickMembers();
     renderBooks();
   });
   $('sortBy').addEventListener('change', (e) => {

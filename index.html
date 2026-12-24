@@ -13,21 +13,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
 </head>
 <body>
   <!-- Comic Zigzag Top Bar (Charlie Brown Accent) -->
   <div class="zigzag-bar" aria-hidden="true"></div>
 
-  <!-- Header -->
+  <!-- Sticky Glassmorphic Header -->
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
-        <div class="mascot-slot mascot-hero" id="mascotSlot" title="Nhấn Cài đặt để đổi ảnh Snoopy cá nhân"></div>
+        <div class="mascot-slot mascot-mini" id="mascotSlot" title="Nhấn Cài đặt để đổi ảnh Snoopy cá nhân"></div>
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 id="shelfTitle">Tủ Sách Nhà Snoopy</h1>
-            <span class="peanuts-tag">PEANUTS EDITION</span>
+            <span class="peanuts-tag">PEANUTS V3</span>
           </div>
           <p class="brand-subtitle" id="syncStatusText">
             <span class="status-dot status-local" id="syncDot"></span>
@@ -58,6 +58,18 @@
   </header>
 
   <main class="container main-content">
+    <!-- Modern Illustrated Snoopy Hero Banner -->
+    <section class="snoopy-hero-banner" aria-label="Giới thiệu tủ sách">
+      <div class="hero-copy">
+        <span class="hero-kicker">COZY SHARED LIBRARY · ANH HUẤN &amp; SNOOPY</span>
+        <h2 class="hero-headline">Góc đọc sách chung đầy cảm hứng trên nóc nhà đỏ</h2>
+        <p class="hero-desc">Lưu giữ mọi cuốn sách đã đọc, theo dõi hành trình đang đọc, quản lý mượn–trả và danh sách sách sắp mua của cả hai người trên cùng một kệ.</p>
+        <div class="hero-quick-members" id="heroQuickMembers"></div>
+      </div>
+      <div class="hero-art-frame" id="heroArtFrame">
+        <img src="assets/snoopy-hero.jpg" alt="Snoopy và Woodstock đọc sách trên mái nhà đỏ" class="snoopy-art-hero" />
+      </div>
+    </section>
     <!-- Daily Quote Banner (Writer Snoopy Comic Speech Bubble) -->
     <section class="quote-banner hidden" id="dailyQuoteBar" aria-label="Trích dẫn mỗi ngày">
       <div class="quote-mascot" id="quoteMascot"></div>
@@ -431,9 +443,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="js/snoopy-icons.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/snoopy-icons.js?v=3"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/api.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
