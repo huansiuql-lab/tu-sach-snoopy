@@ -13,19 +13,48 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body>
+  <!-- Member Lock Screen (2-Layer PIN Verification via Google Apps Script) -->
+  <section id="lockScreen" class="lock-screen" aria-label="Đăng nhập thành viên">
+    <div class="lock-card">
+      <img src="assets/snoopy-heart.jpg" alt="Snoopy" class="lock-art" />
+      <span class="hero-kicker" style="text-align:center">Tủ sách riêng tư</span>
+      <h1 class="lock-title" id="lockShelfTitle">Tủ Sách Chung</h1>
+      <p class="lock-desc">Nhập mã PIN thành viên để mở khóa và đồng bộ dữ liệu tủ sách.</p>
+
+      <form id="lockForm" class="lock-form">
+        <div class="form-group">
+          <label for="lockPinInput">Mã PIN thành viên</label>
+          <input type="password" id="lockPinInput" required autocomplete="current-password" placeholder="Nhập mã PIN..." />
+        </div>
+
+        <details id="lockApiDetails" class="lock-api-details" open>
+          <summary>Địa chỉ kết nối Google Sheets</summary>
+          <div class="form-group" style="margin-top:8px">
+            <input type="url" id="lockApiUrl" required placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+        </details>
+
+        <div id="lockError" class="lock-error hidden"></div>
+        <button type="submit" class="btn btn-primary lock-submit" id="btnUnlock">Mở khóa tủ sách</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Protected App Shell (Hidden until PIN verified) -->
+  <div id="appShell" class="hidden">
   <!-- Minimal Sticky Header -->
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
         <div class="mascot-avatar" id="mascotSlot" title="Nhấn Cài đặt để đổi ảnh Snoopy cá nhân"></div>
         <div class="brand-text">
-          <h1 id="shelfTitle">Tủ Sách Nhà Snoopy</h1>
+          <h1 id="shelfTitle">Tủ Sách Chung</h1>
           <p class="brand-subtitle" id="syncStatusText">
             <span class="status-dot status-local" id="syncDot"></span>
-            <span id="syncLabel">Chế độ Demo (Lưu trên trình duyệt)</span>
+            <span id="syncLabel">Đang kết nối...</span>
           </p>
         </div>
       </div>
@@ -35,10 +64,11 @@
           <label for="activeUserSelect">Đang xem:</label>
           <select id="activeUserSelect"></select>
         </div>
-        <button class="btn btn-ghost" id="btnSyncNow" title="Đồng bộ dữ liệu với Google Sheets">↻ Đồng bộ</button>
-        <button class="btn btn-ghost" id="btnOpenGuide" title="Quy ước nội dung & thể loại chuẩn">Quy ước</button>
-        <button class="btn btn-secondary" id="btnOpenSettings" title="Cài đặt Google Sheets, Thành viên & Chủ đề">Cài đặt</button>
-        <button class="btn btn-primary" id="btnAddBook">＋ Thêm sách</button>
+        <button class="btn btn-ghost" id="btnSyncNow" title="Đồng bộ dữ liệu với Google Sheets"><span class="ui-ico" data-ui-ico="sync"></span> Đồng bộ</button>
+        <button class="btn btn-ghost" id="btnOpenGuide" title="Quy ước nội dung & thể loại chuẩn"><span class="ui-ico" data-ui-ico="guide"></span> Quy ước</button>
+        <button class="btn btn-secondary" id="btnOpenSettings" title="Cài đặt Google Sheets, Thành viên & Chủ đề"><span class="ui-ico" data-ui-ico="settings"></span> Cài đặt</button>
+        <button class="btn btn-ghost" id="btnLockApp" title="Khóa tủ sách / Đăng xuất"><span class="ui-ico" data-ui-ico="lock"></span> Khóa</button>
+        <button class="btn btn-primary" id="btnAddBook"><span class="ui-ico" data-ui-ico="plus"></span> Thêm sách</button>
       </div>
     </div>
   </header>
@@ -47,7 +77,7 @@
     <!-- Editorial Snoopy Hero (Title + Daily Quote + Quick Members + Multiply Ink Art) -->
     <section class="editorial-hero" aria-label="Giới thiệu tủ sách">
       <div class="hero-copy">
-        <span class="hero-kicker">Tủ sách chung · Anh Huấn &amp; Snoopy</span>
+        <span class="hero-kicker">Tủ sách chung</span>
         <h2 class="hero-headline">Những cuốn sách đã đọc, đang đọc và muốn giữ lại cùng nhau</h2>
         <div class="hero-quote-inline hidden" id="dailyQuoteBar">
           <div>
@@ -66,25 +96,25 @@
     <!-- Compact Metric Strip -->
     <section class="kpi-strip" aria-label="Thống kê tủ sách">
       <article class="kpi-cell">
-        <span class="kpi-label"><span class="status-dot dot-total"></span> Tổng tủ sách</span>
+        <span class="kpi-label"><span class="ui-ico ico-ink" data-ui-ico="library"></span> Tổng tủ sách</span>
         <div class="kpi-value" id="kpiTotal">0</div>
         <div class="kpi-sub" id="kpiFormatBreakdown">Giấy: 0 · Ebook: 0 · Truyện: 0</div>
       </article>
 
       <article class="kpi-cell">
-        <span class="kpi-label"><span class="status-dot dot-reading"></span> Đang đọc</span>
+        <span class="kpi-label"><span class="ui-ico ico-gold" data-ui-ico="bookOpen"></span> Đang đọc</span>
         <div class="kpi-value" id="kpiReading">0</div>
         <div class="kpi-sub" id="kpiBorrowing">Đang cho mượn: 0 cuốn</div>
       </article>
 
       <article class="kpi-cell">
-        <span class="kpi-label"><span class="status-dot dot-completed"></span> Đã đọc</span>
+        <span class="kpi-label"><span class="ui-ico ico-sage" data-ui-ico="checkCircle"></span> Đã đọc</span>
         <div class="kpi-value" id="kpiCompleted">0</div>
         <div class="kpi-sub" id="kpiSpent">Đã chi: 0 ₫</div>
       </article>
 
       <article class="kpi-cell">
-        <span class="kpi-label"><span class="status-dot dot-wishlist"></span> Sắp mua</span>
+        <span class="kpi-label"><span class="ui-ico ico-accent" data-ui-ico="heart"></span> Sắp mua</span>
         <div class="kpi-value" id="kpiWishlist">0</div>
         <div class="kpi-sub" id="kpiWishlistBudget">Dự kiến: 0 ₫</div>
       </article>
@@ -93,13 +123,13 @@
     <!-- Toolbar: Clean Tabs + Filters -->
     <section class="toolbar-card">
       <div class="status-tabs" role="tablist" id="statusTabs">
-        <button class="tab-btn active" data-status="all" role="tab">Tất cả</button>
-        <button class="tab-btn" data-status="reading" role="tab">Đang đọc</button>
-        <button class="tab-btn" data-status="completed" role="tab">Đã đọc</button>
-        <button class="tab-btn" data-status="wishlist" role="tab">Sắp mua</button>
-        <button class="tab-btn" data-status="borrowed" role="tab">Đang mượn</button>
-        <button class="tab-btn" data-status="activity" role="tab">Nhật ký nhóm</button>
-        <button class="tab-btn" data-status="budget" role="tab">Ngân sách</button>
+        <button class="tab-btn active" data-status="all" role="tab"><span class="ui-ico" data-ui-ico="library"></span> Tất cả</button>
+        <button class="tab-btn" data-status="reading" role="tab"><span class="ui-ico" data-ui-ico="bookOpen"></span> Đang đọc</button>
+        <button class="tab-btn" data-status="completed" role="tab"><span class="ui-ico" data-ui-ico="checkCircle"></span> Đã đọc</button>
+        <button class="tab-btn" data-status="wishlist" role="tab"><span class="ui-ico" data-ui-ico="heart"></span> Sắp mua</button>
+        <button class="tab-btn" data-status="borrowed" role="tab"><span class="ui-ico" data-ui-ico="share"></span> Đang mượn</button>
+        <button class="tab-btn" data-status="activity" role="tab"><span class="ui-ico" data-ui-ico="feather"></span> Nhật ký nhóm</button>
+        <button class="tab-btn" data-status="budget" role="tab"><span class="ui-ico" data-ui-ico="wallet"></span> Ngân sách</button>
       </div>
 
       <div class="filter-row">
@@ -150,9 +180,10 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div id="footerArt"></div>
-      <p class="footer-quote">“Keep looking up... that’s the secret of life.” — Tủ Sách Nhà Snoopy</p>
+      <p class="footer-quote">“Keep looking up... that’s the secret of life.” — Tủ Sách Chung</p>
     </div>
   </footer>
+  </div><!-- /#appShell -->
 
   <!-- Modal: Add / Edit Book -->
   <div class="modal-backdrop hidden" id="bookModal">
@@ -400,9 +431,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="js/snoopy-icons.js?v=5"></script>
-  <script src="js/config.js?v=5"></script>
-  <script src="js/api.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/snoopy-icons.js?v=7"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/api.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

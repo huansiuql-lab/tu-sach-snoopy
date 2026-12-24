@@ -3,8 +3,9 @@
    ========================================================== */
 
 (function () {
-  const { STATUS_META, COVER_COLORS, STANDARD_GENRES, RECOMMEND_OPTIONS } = window.SNOOPY_CONFIG;
+  const { STATUS_META, COVER_COLORS, STANDARD_GENRES, RECOMMEND_OPTIONS, CURATED_QUOTES } = window.SNOOPY_CONFIG;
   const ICONS = window.SNOOPY_ICONS || {};
+  const UI_ICONS = window.UI_ICONS || {};
   const API = window.SnoopyAPI;
 
   let settings = API.loadSettings();
@@ -86,11 +87,26 @@
     return COVER_COLORS[Math.abs(hash) % COVER_COLORS.length];
   }
 
+  function pickInkArtwork(book) {
+    if (book.status === 'wishlist') return ICONS.heart || '';
+    if (book.status === 'reading') return ICONS.read || '';
+    const g = String(book.genre || '');
+    if (g.includes('Trinh thám')) return ICONS.detective || '';
+    if (g.includes('Kinh doanh') || g.includes('Kỹ năng')) return ICONS.tea || '';
+    if (g.includes('Khoa học') || g.includes('Thiếu nhi') || g.includes('Truyện tranh')) return ICONS.moon || '';
+    // Đa dạng hóa tinh tế cho dòng Văn học / Tâm lý bằng 3 bức nét mực tay cùng phong cách
+    const pool = [ICONS.flower, ICONS.read, ICONS.tea, ICONS.moon].filter(Boolean);
+    let h = 0;
+    const s = String(book.id || book.title || '');
+    for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
+    return pool[Math.abs(h) % pool.length] || ICONS.flower || '';
+  }
+
   function renderCoverHtml(book, extraClass = '') {
     if (book.coverUrl) {
       return `<div class="book-cover ${extraClass}"><img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" loading="lazy" /></div>`;
     }
-    const art = book.status === 'wishlist' ? (ICONS.heart || '') : (ICONS.flower || '');
+    const art = pickInkArtwork(book);
     return `
       <div class="book-cover ${extraClass}">
         <div class="book-cover-fallback">
@@ -104,11 +120,15 @@
   function mountSnoopyDecor() {
     if ($('emptyMascot') && ICONS.empty) $('emptyMascot').innerHTML = ICONS.empty;
     if ($('footerArt') && ICONS.footer) $('footerArt').innerHTML = ICONS.footer;
+    document.querySelectorAll('.ui-ico[data-ui-ico]').forEach((el) => {
+      const k = el.dataset.uiIco;
+      if (UI_ICONS[k]) el.innerHTML = UI_ICONS[k];
+    });
   }
 
   // Theme & Sync Header
   function applyThemeSettings() {
-    $('shelfTitle').textContent = settings.shelfTitle || 'Tủ Sách Nhà Snoopy';
+    $('shelfTitle').textContent = settings.shelfTitle || 'Tủ Sách Chung';
     const slot = $('mascotSlot');
     if (settings.mascotUrl && settings.mascotUrl.trim()) {
       slot.innerHTML = `<img src="${escapeHtml(settings.mascotUrl.trim())}" alt="Snoopy Mascot" />`;
@@ -276,18 +296,28 @@
       });
   }
 
-  // Daily Quote Banner
+  // Daily Quote (ưu tiên câu trích dẫn giàu cảm xúc, không chứa tên thành viên)
   function renderDailyQuote() {
-    const quotes = state.data.books.filter((b) => b.quote && b.quote.trim());
+    const memberNames = (state.data.members || []).map((m) => m.toLowerCase());
+    const bookQuotes = state.data.books
+      .filter((b) => {
+        const q = String(b.quote || '').trim();
+        if (!q) return false;
+        const low = q.toLowerCase();
+        return !memberNames.some((m) => m && low.includes(m));
+      })
+      .map((b) => ({ text: b.quote, source: `${b.title} — ${b.author}` }));
+
+    const curated = Array.isArray(CURATED_QUOTES) ? CURATED_QUOTES : [];
+    const pool = [...curated, ...bookQuotes];
     const bar = $('dailyQuoteBar');
-    if (quotes.length === 0) {
+    if (pool.length === 0) {
       bar.classList.add('hidden');
       return;
     }
-    const idx = state.quoteIndex % quotes.length;
-    const picked = quotes[idx];
-    $('dailyQuoteText').textContent = `“${picked.quote}”`;
-    $('dailyQuoteSource').textContent = `— ${picked.title} (${picked.author})`;
+    const picked = pool[state.quoteIndex % pool.length];
+    $('dailyQuoteText').textContent = `“${picked.text}”`;
+    $('dailyQuoteSource').textContent = `— ${picked.source}`;
     bar.classList.remove('hidden');
   }
 
@@ -1352,15 +1382,120 @@
     renderBooks();
   });
 
-  // Boot (kiểm tra Magic Invite Link trước khi đồng bộ)
-  const invitedConfig = API.parseInviteFromHash();
-  if (invitedConfig) {
-    settings = { ...settings, ...invitedConfig };
-    API.saveSettings(settings);
-    showToast('Đã nhận cấu hình từ Link mời thành viên! Đang đồng bộ...');
+  // Member Lock Screen & 2-Layer PIN Verification
+  function showLockScreen(errMsg = '') {
+    $('appShell').classList.add('hidden');
+    $('lockScreen').classList.remove('hidden');
+    $('lockShelfTitle').textContent = settings.shelfTitle || 'Tủ Sách Chung';
+    $('lockApiUrl').value = settings.apiUrl || '';
+    $('lockPinInput').value = '';
+    // Nếu đã có apiUrl (từ Link mời hoặc lần trước), thu gọn ô URL để chỉ cần nhập PIN
+    if (settings.apiUrl && settings.apiUrl.startsWith('http')) {
+      $('lockApiDetails').removeAttribute('open');
+    } else {
+      $('lockApiDetails').setAttribute('open', '');
+    }
+    const errEl = $('lockError');
+    if (errMsg) {
+      errEl.textContent = errMsg;
+      errEl.classList.remove('hidden');
+    } else {
+      errEl.classList.add('hidden');
+    }
+    setTimeout(() => $('lockPinInput').focus(), 50);
   }
+
+  function revealAppShell() {
+    $('lockScreen').classList.add('hidden');
+    $('appShell').classList.remove('hidden');
+    applyThemeSettings();
+    renderAll();
+  }
+
+  function lockAndSignOut() {
+    settings.pin = '';
+    settings.unlocked = false;
+    API.saveSettings(settings);
+    API.clearLocalCache();
+    state.data = { members: [], books: [], logs: [] };
+    showLockScreen('');
+    showToast('Đã khóa tủ sách và xóa dữ liệu đệm trên thiết bị.');
+  }
+
+  $('lockForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const apiUrl = $('lockApiUrl').value.trim();
+    const pin = $('lockPinInput').value.trim();
+    const errEl = $('lockError');
+    const btn = $('btnUnlock');
+
+    if (!apiUrl || !apiUrl.startsWith('http')) {
+      errEl.textContent = 'Vui lòng nhập đường dẫn Google Apps Script Web App hợp lệ.';
+      errEl.classList.remove('hidden');
+      $('lockApiDetails').setAttribute('open', '');
+      return;
+    }
+
+    errEl.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'Đang xác thực...';
+
+    const candidate = { ...settings, apiUrl, pin };
+    try {
+      const res = await API.fetchAll(candidate);
+      settings = { ...candidate, unlocked: true };
+      API.saveSettings(settings);
+      state.data = res.data;
+      updateSyncIndicator('live', 'Đã kết nối Google Sheets');
+      revealAppShell();
+      showToast('Mở khóa tủ sách thành công!');
+    } catch (err) {
+      errEl.textContent = err.message || 'Sai mã PIN hoặc không thể kết nối Google Sheets.';
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Mở khóa tủ sách';
+    }
+  });
+
+  $('btnLockApp').addEventListener('click', lockAndSignOut);
+
+  // Boot (kiểm tra Magic Invite Link & yêu cầu xác thực PIN)
   mountSnoopyDecor();
-  applyThemeSettings();
-  renderAll();
-  syncNow(Boolean(invitedConfig));
+  const invitedConfig = API.parseInviteFromHash();
+  if (invitedConfig && invitedConfig.apiUrl) {
+    const urlChanged = invitedConfig.apiUrl !== settings.apiUrl;
+    settings = {
+      ...settings,
+      apiUrl: invitedConfig.apiUrl,
+      shelfTitle: invitedConfig.shelfTitle || settings.shelfTitle,
+      budgetCap: invitedConfig.budgetCap || settings.budgetCap,
+      unlocked: urlChanged ? false : settings.unlocked
+    };
+    if (urlChanged) {
+      settings.pin = '';
+      API.clearLocalCache();
+    }
+    API.saveSettings(settings);
+  }
+
+  (async function bootAuth() {
+    if (API.isLiveMode(settings) && settings.unlocked) {
+      try {
+        const res = await API.fetchAll(settings);
+        state.data = res.data;
+        updateSyncIndicator('live', 'Đã kết nối Google Sheets');
+        revealAppShell();
+        return;
+      } catch (err) {
+        settings.pin = '';
+        settings.unlocked = false;
+        API.saveSettings(settings);
+        API.clearLocalCache();
+        showLockScreen('Phiên đăng nhập hết hạn hoặc mã PIN đã thay đổi. Vui lòng nhập lại.');
+        return;
+      }
+    }
+    showLockScreen('');
+  })();
 })();

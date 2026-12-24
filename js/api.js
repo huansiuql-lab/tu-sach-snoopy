@@ -142,17 +142,20 @@ window.SnoopyAPI = (function () {
     return clone;
   }
 
-  // Magic Invite Link (#config=...)
+  // Magic Invite Link (#config=...) — CHỈ nhúng apiUrl, KHÔNG nhúng mã PIN để bảo mật
   function buildInviteLink(settings) {
     const payload = {
       apiUrl: settings.apiUrl || '',
-      pin: settings.pin || '',
-      shelfTitle: settings.shelfTitle || 'Tủ Sách Nhà Snoopy',
+      shelfTitle: settings.shelfTitle || 'Tủ Sách Chung',
       budgetCap: Number(settings.budgetCap) || 2000000
     };
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     const base = window.location.href.split('#')[0];
     return `${base}#config=${encoded}`;
+  }
+
+  function clearLocalCache() {
+    localStorage.removeItem(STORAGE_KEY);
   }
 
   function parseInviteFromHash() {
@@ -224,6 +227,7 @@ window.SnoopyAPI = (function () {
     addLog,
     saveMembers,
     resetDemo,
+    clearLocalCache,
     buildInviteLink,
     parseInviteFromHash,
     lookupBookOnline
