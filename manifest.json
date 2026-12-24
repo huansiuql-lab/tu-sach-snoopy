@@ -1,0 +1,17 @@
+{
+  "name": "Tủ Sách Nhà Snoopy",
+  "short_name": "Tủ Sách Snoopy",
+  "description": "Tủ sách dùng chung đồng bộ Google Sheets chủ đề Snoopy (Peanuts)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F3E9",
+  "theme_color": "#D93829",
+  "icons": [
+    {
+      "src": "./assets/snoopy-doghouse.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

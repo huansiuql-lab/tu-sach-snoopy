@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#D93829" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Tủ Sách Snoopy" />
+  <title>Tủ Sách Nhà Snoopy — Shared Bookshelf</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/snoopy-doghouse.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/snoopy-doghouse.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Comic Zigzag Top Bar (Charlie Brown Accent) -->
+  <div class="zigzag-bar" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="mascot-slot" id="mascotSlot" title="Nhấn Cài đặt để đổi ảnh Snoopy cá nhân">
+          <!-- Default original minimal Peanuts-inspired red doghouse SVG -->
+          <svg viewBox="0 0 80 80" class="doghouse-svg" aria-hidden="true">
+            <rect x="14" y="38" width="52" height="36" fill="#D93829" stroke="#1F1F1F" stroke-width="3" rx="2"/>
+            <polygon points="6,40 40,12 74,40" fill="#D93829" stroke="#1F1F1F" stroke-width="3" stroke-linejoin="round"/>
+            <line x1="18" y1="30" x2="62" y2="30" stroke="#1F1F1F" stroke-width="2" opacity="0.25"/>
+            <path d="M31,74 L31,52 A9,9 0 0,1 49,52 L49,74 Z" fill="#1F1F1F"/>
+            <!-- Little book resting on top -->
+            <rect x="29" y="6" width="22" height="7" rx="1.5" fill="#F4C430" stroke="#1F1F1F" stroke-width="2"/>
+            <line x1="33" y1="9.5" x2="47" y2="9.5" stroke="#1F1F1F" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 id="shelfTitle">Tủ Sách Nhà Snoopy</h1>
+          <p class="brand-subtitle" id="syncStatusText">
+            <span class="status-dot status-local" id="syncDot"></span>
+            <span id="syncLabel">Chế độ Demo (Lưu trên trình duyệt)</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="user-switcher" title="Người đang thao tác">
+          <label for="activeUserSelect">Bạn là:</label>
+          <select id="activeUserSelect"></select>
+        </div>
+        <button class="btn btn-secondary" id="btnSyncNow" title="Đồng bộ dữ liệu với Google Sheets">
+          <span class="btn-icon">↻</span> Đồng bộ
+        </button>
+        <button class="btn btn-secondary" id="btnOpenGuide" title="Quy ước nội dung & thể loại chuẩn">
+          <span class="btn-icon">?</span> Quy ước
+        </button>
+        <button class="btn btn-secondary" id="btnOpenSettings" title="Cài đặt Google Sheets, Thành viên & Chủ đề">
+          <span class="btn-icon">⚙</span> Cài đặt
+        </button>
+        <button class="btn btn-primary" id="btnAddBook">
+          <span class="btn-icon">＋</span> Thêm sách
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Daily Quote Banner -->
+    <section class="quote-banner hidden" id="dailyQuoteBar" aria-label="Trích dẫn mỗi ngày">
+      <div class="quote-banner-content">
+        <span class="quote-banner-tag">💬 Trích dẫn từ tủ sách</span>
+        <p class="quote-banner-text" id="dailyQuoteText"></p>
+        <span class="quote-banner-source" id="dailyQuoteSource"></span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnNextQuote" title="Xem trích dẫn khác">↻ Câu khác</button>
+    </section>
+
+    <!-- KPI Dashboard -->
+    <section class="kpi-grid" aria-label="Thống kê tủ sách">
+      <article class="kpi-card kpi-total">
+        <div class="kpi-head">
+          <span class="kpi-label">Tổng tủ sách</span>
+          <span class="kpi-badge">📚</span>
+        </div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-sub" id="kpiFormatBreakdown">Giấy: 0 · Ebook: 0 · Truyện: 0</div>
+      </article>
+
+      <article class="kpi-card kpi-reading">
+        <div class="kpi-head">
+          <span class="kpi-label">Snoopy on the Doghouse</span>
+          <span class="kpi-pill pill-reading">Đang đọc</span>
+        </div>
+        <div class="kpi-value" id="kpiReading">0</div>
+        <div class="kpi-sub" id="kpiBorrowing">Đang cho mượn: 0 cuốn</div>
+      </article>
+
+      <article class="kpi-card kpi-completed">
+        <div class="kpi-head">
+          <span class="kpi-label">Happy Dance!</span>
+          <span class="kpi-pill pill-completed">Đã đọc</span>
+        </div>
+        <div class="kpi-value" id="kpiCompleted">0</div>
+        <div class="kpi-sub" id="kpiSpent">Đã chi: 0 ₫</div>
+      </article>
+
+      <article class="kpi-card kpi-wishlist">
+        <div class="kpi-head">
+          <span class="kpi-label">Wishlist Letter</span>
+          <span class="kpi-pill pill-wishlist">Sắp mua</span>
+        </div>
+        <div class="kpi-value" id="kpiWishlist">0</div>
+        <div class="kpi-sub" id="kpiWishlistBudget">Dự kiến: 0 ₫</div>
+      </article>
+    </section>
+
+    <!-- Toolbar: Tabs + Filters + Search + View Toggle -->
+    <section class="toolbar-card">
+      <div class="status-tabs" role="tablist" id="statusTabs">
+        <button class="tab-btn active" data-status="all" role="tab">Tất cả</button>
+        <button class="tab-btn" data-status="reading" role="tab">🏠 Đang đọc</button>
+        <button class="tab-btn" data-status="completed" role="tab">🎵 Đã đọc</button>
+        <button class="tab-btn" data-status="wishlist" role="tab">✉️ Sắp mua</button>
+        <button class="tab-btn" data-status="borrowed" role="tab">🤝 Đang mượn</button>
+        <button class="tab-btn" data-status="activity" role="tab">📜 Nhật ký nhóm</button>
+        <button class="tab-btn" data-status="budget" role="tab">💰 Ngân sách</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="search-box">
+          <input type="search" id="searchInput" placeholder="Tìm tên sách, tác giả, ghi chú..." />
+        </div>
+        <select id="filterFormat" aria-label="Lọc định dạng">
+          <option value="all">Mọi định dạng</option>
+          <option value="Sách giấy">Sách giấy</option>
+          <option value="Ebook">Ebook</option>
+          <option value="Truyện tranh">Truyện tranh / Manga</option>
+          <option value="Audiobook">Audiobook</option>
+        </select>
+        <select id="filterGenre" aria-label="Lọc thể loại">
+          <option value="all">Mọi thể loại</option>
+        </select>
+        <select id="filterMember" aria-label="Lọc thành viên">
+          <option value="all">Mọi thành viên</option>
+        </select>
+        <select id="sortBy" aria-label="Sắp xếp">
+          <option value="updated_desc">Mới cập nhật</option>
+          <option value="title_asc">Tên A → Z</option>
+          <option value="rating_desc">Điểm cao nhất</option>
+          <option value="price_desc">Giá cao → thấp</option>
+          <option value="priority_asc">Ưu tiên mua</option>
+        </select>
+        <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
+          <button class="view-btn active" id="btnViewGrid" title="Dạng kệ thẻ">▦</button>
+          <button class="view-btn" id="btnViewTable" title="Dạng bảng chi tiết">☰</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Books Container -->
+    <section id="booksContainer" class="books-grid" aria-live="polite"></section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="empty-state hidden">
+      <div class="empty-comic-bubble">
+        <h3>Chưa có cuốn sách nào khớp bộ lọc!</h3>
+        <p>Thử đổi bộ lọc hoặc nhấn <strong>＋ Thêm sách</strong> để đặt cuốn đầu tiên lên nóc nhà Snoopy.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add / Edit Book -->
+  <div class="modal-backdrop hidden" id="bookModal">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h2 id="bookModalTitle">Thêm sách mới</h2>
+        <button class="modal-close" data-close="bookModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="bookForm" class="modal-body">
+        <input type="hidden" id="fieldBookId" />
+        <div class="autofill-box" id="autoFillBox">
+          <div class="autofill-row">
+            <input type="text" id="autoFillQuery" placeholder="Tra nhanh bằng Tên sách hoặc mã vạch ISBN (VD: 978604...)" />
+            <button type="button" class="btn btn-yellow btn-sm" id="btnAutoFill">🔍 Tìm tự động</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnScanIsbn" title="Quét mã vạch ISBN sau bìa sách bằng camera">📷 Quét ISBN</button>
+          </div>
+          <div id="scannerArea" class="scanner-area hidden">
+            <video id="scannerVideo" autoplay playsinline muted></video>
+            <div class="scanner-controls">
+              <span>Đưa mã vạch sau bìa sách vào khung hình...</span>
+              <button type="button" class="btn btn-danger btn-sm" id="btnStopScanner">Tắt camera</button>
+            </div>
+          </div>
+          <div id="autoFillResults" class="autofill-results hidden"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group col-2">
+            <label for="fieldTitle">Tên sách / Bộ truyện *</label>
+            <input type="text" id="fieldTitle" required placeholder="VD: Peanuts Tuyển Tập, Nhà Giả Kim..." />
+            <div id="duplicateWarning" class="duplicate-alert hidden"></div>
+          </div>
+          <div class="form-group">
+            <label for="fieldAuthor">Tác giả *</label>
+            <input type="text" id="fieldAuthor" required placeholder="VD: Charles M. Schulz" />
+          </div>
+          <div class="form-group">
+            <label for="fieldVolume">Tập / Quyển (nếu có)</label>
+            <input type="text" id="fieldVolume" placeholder="VD: Tập 1–5, Bản đặc biệt" />
+          </div>
+
+          <div class="form-group">
+            <label for="fieldStatus">Trạng thái *</label>
+            <select id="fieldStatus" required>
+              <option value="reading">🏠 Đang đọc (Snoopy on the Doghouse)</option>
+              <option value="completed">🎵 Đã đọc (Happy Dance!)</option>
+              <option value="wishlist">✉️ Sắp mua (Wishlist Letter)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldFormat">Định dạng *</label>
+            <select id="fieldFormat" required>
+              <option value="Sách giấy">Sách giấy</option>
+              <option value="Ebook">Ebook</option>
+              <option value="Truyện tranh">Truyện tranh</option>
+              <option value="Audiobook">Audiobook</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldGenre">Thể loại (8 nhóm chuẩn) *</label>
+            <select id="fieldGenre" required></select>
+          </div>
+
+          <div class="form-group">
+            <label for="fieldOwner">Người sở hữu</label>
+            <select id="fieldOwner"></select>
+          </div>
+          <div class="form-group">
+            <label for="fieldCurrentHolder">Người đang giữ / đọc</label>
+            <select id="fieldCurrentHolder"></select>
+          </div>
+          <div class="form-group">
+            <label for="fieldProgress">Tiến độ đọc (%)</label>
+            <input type="number" id="fieldProgress" min="0" max="100" value="0" />
+          </div>
+
+          <div class="form-group">
+            <label for="fieldPrice">Giá tiền / Dự kiến (VNĐ)</label>
+            <input type="number" id="fieldPrice" min="0" step="1000" placeholder="120000" />
+          </div>
+          <div class="form-group">
+            <label for="fieldPriority">Ưu tiên mua (Wishlist)</label>
+            <select id="fieldPriority">
+              <option value="Cao">Cao</option>
+              <option value="Trung bình" selected>Trung bình</option>
+              <option value="Thấp">Thấp</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldRating">Đánh giá nhanh (0–5★)</label>
+            <select id="fieldRating">
+              <option value="0">Chưa chấm</option>
+              <option value="5">★★★★★ (5/5)</option>
+              <option value="4">★★★★☆ (4/5)</option>
+              <option value="3">★★★☆☆ (3/5)</option>
+              <option value="2">★★☆☆☆ (2/5)</option>
+              <option value="1">★☆☆☆☆ (1/5)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="fieldLocation">Vị trí kệ / Nơi lưu</label>
+            <input type="text" id="fieldLocation" placeholder="Kệ phòng khách tầng 2 / Kindle" />
+          </div>
+          <div class="form-group">
+            <label for="fieldLink">Link Ebook / Link nơi mua</label>
+            <input type="url" id="fieldLink" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label for="fieldCoverUrl">URL Ảnh bìa (tùy chọn)</label>
+            <input type="url" id="fieldCoverUrl" placeholder="https://..." />
+          </div>
+
+          <div class="form-group col-3">
+            <label for="fieldQuote">Trích dẫn hay / Ghi chú nhanh</label>
+            <textarea id="fieldQuote" rows="2" placeholder="Câu trích dẫn ấn tượng hoặc lưu ý về cuốn sách..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btnDeleteBook">Xóa sách</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-secondary" data-close="bookModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu vào tủ sách</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Book Detail, Borrowing & Member Reviews -->
+  <div class="modal-backdrop hidden" id="detailModal">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">Chi tiết cuốn sách</h2>
+        <button class="modal-close" data-close="detailModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings (Google Sheets Sync, Members, Mascot, Backup) -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h2>Cài đặt Tủ sách & Đồng bộ</h2>
+        <button class="modal-close" data-close="settingsModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3>1. Kết nối Google Sheets (Đọc/Ghi 2 chiều)</h3>
+          <div class="form-group">
+            <label for="settingApiUrl">Google Apps Script Web App URL</label>
+            <input type="url" id="settingApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="form-group">
+            <label for="settingPin">Mã PIN bảo vệ (khớp với Code.gs, để trống nếu không đặt)</label>
+            <input type="password" id="settingPin" placeholder="VD: snoopy2026" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnSaveSync">Lưu & Kết nối</button>
+            <button type="button" class="btn btn-yellow" id="btnCopyInviteLink" title="Tạo link mời để thành viên khác bấm 1 chạm tự kết nối">🔗 Sao chép Link mời</button>
+            <button type="button" class="btn btn-secondary" id="btnDisconnectSync">Dùng chế độ Demo (Local)</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>2. Thành viên tủ sách (Mặc định 2 người, dễ mở rộng)</h3>
+          <div id="membersList" class="member-chips"></div>
+          <div class="inline-add">
+            <input type="text" id="newMemberName" placeholder="Tên thành viên mới..." />
+            <button type="button" class="btn btn-secondary" id="btnAddMember">Thêm</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>3. Tùy biến giao diện Snoopy cá nhân</h3>
+          <div class="form-group">
+            <label for="settingShelfTitle">Tên tủ sách</label>
+            <input type="text" id="settingShelfTitle" placeholder="Tủ Sách Nhà Snoopy" />
+          </div>
+          <div class="form-group">
+            <label for="settingMascotUrl">URL / Đường dẫn ảnh Snoopy cá nhân (để trống dùng Nhà chó đỏ mặc định)</label>
+            <input type="text" id="settingMascotUrl" placeholder="VD: assets/snoopy.png hoặc https://..." />
+          </div>
+          <div class="form-group">
+            <label for="settingBudgetCap">Hạn mức ngân sách mua sách (VNĐ)</label>
+            <input type="number" id="settingBudgetCap" min="0" step="50000" placeholder="2000000" />
+          </div>
+          <button type="button" class="btn btn-secondary" id="btnSaveTheme">Áp dụng cài đặt</button>
+        </div>
+
+        <div class="settings-section">
+          <h3>4. Sao lưu & Khôi phục dữ liệu</h3>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btnExportJson">Xuất JSON</button>
+            <button type="button" class="btn btn-secondary" id="btnExportCsv">Xuất CSV</button>
+            <label class="btn btn-secondary file-btn">
+              Nhập JSON
+              <input type="file" id="inputImportJson" accept=".json" hidden />
+            </label>
+            <button type="button" class="btn btn-danger" id="btnResetDemo">Khôi phục dữ liệu mẫu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Content Guide -->
+  <div class="modal-backdrop hidden" id="guideModal">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h2>Quy ước Nội dung Tủ Sách Chung</h2>
+        <button class="modal-close" data-close="guideModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body guide-content">
+        <div class="guide-block">
+          <h3>1. 8 nhóm thể loại chuẩn</h3>
+          <p>Văn học &amp; Tiểu thuyết · Trinh thám &amp; Tâm lý tội phạm · Kỹ năng &amp; Phát triển bản thân · Kinh doanh, Tài chính &amp; Quản trị · Tâm lý, Gia đình &amp; Đời sống · Khoa học, Lịch sử &amp; Xã hội · Truyện tranh / Manga / Comic · Thiếu nhi &amp; Khác.</p>
+        </div>
+        <div class="guide-block">
+          <h3>2. Quy ước đa định dạng</h3>
+          <ul>
+            <li><strong>Sách giấy:</strong> Ghi rõ vị trí kệ (VD: Kệ phòng khách – Tầng 2).</li>
+            <li><strong>Ebook / Audiobook:</strong> Gắn đường dẫn Drive/Kindle vào ô Link.</li>
+            <li><strong>Truyện tranh nhiều tập:</strong> Gom 1 bộ = 1 dòng, ghi phạm vi ở ô Tập/Quyển (VD: Tập 1–10).</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>3. Mẫu cảm nhận 3 ý (khi đọc xong)</h3>
+          <ul>
+            <li><strong>Mức gợi ý:</strong> Nên đọc ngay / Đọc thư giãn cuối tuần / Đọc lướt tham khảo.</li>
+            <li><strong>Điểm đắt giá:</strong> 1–2 câu nêu giá trị cốt lõi hoặc cảm xúc đọng lại.</li>
+            <li><strong>Trích dẫn hay:</strong> 1 câu tâm đắc nhất lưu vào thẻ sách.</li>
+          </ul>
+        </div>
+        <div class="guide-block">
+          <h3>4. Sở hữu &amp; Bảo trì theo quý</h3>
+          <ul>
+            <li>Sách cá nhân gắn tên người mua để theo dõi mượn–trả; sách góp tiền chung gắn <strong>Sách Chung</strong>.</li>
+            <li>Mỗi 3 tháng rà lại <em>Wishlist Letter</em>, đối chiếu sách đang mượn và xuất 1 bản sao lưu JSON/CSV.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
