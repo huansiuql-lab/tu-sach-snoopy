@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
 </head>
 <body>
   <!-- Member Lock Screen (2-Layer PIN Verification via Google Apps Script) -->
@@ -48,8 +48,8 @@
   <!-- Minimal Sticky Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <div class="brand-group">
-        <div class="mascot-avatar" id="mascotSlot" title="Nhấn Cài đặt để đổi ảnh Snoopy cá nhân"></div>
+      <button type="button" class="brand-group brand-home-btn" id="btnHomeBrand" title="Về Trang Chủ Snoopy (Góc cảm xúc & trích đoạn hay)">
+        <div class="mascot-avatar" id="mascotSlot"></div>
         <div class="brand-text">
           <h1 id="shelfTitle">Tủ Sách Chung</h1>
           <p class="brand-subtitle" id="syncStatusText">
@@ -57,7 +57,7 @@
             <span id="syncLabel">Đang kết nối...</span>
           </p>
         </div>
-      </div>
+      </button>
 
       <div class="header-actions">
         <div class="user-switcher" title="Người đang thao tác">
@@ -74,6 +74,33 @@
   </header>
 
   <main class="container main-content">
+    <!-- Snoopy Quiet Home View (hiển thị khi bấm vào nút Home mặt Snoopy) -->
+    <section id="homeView" class="snoopy-home hidden" aria-label="Trang chủ cảm xúc">
+      <div class="home-inner">
+        <img src="assets/snoopy-flower.jpg" alt="Snoopy và Woodstock" class="home-art" />
+        <span class="hero-kicker" id="homeGreeting">Một góc nhỏ bình yên</span>
+        <h2 class="home-title">Tủ Sách Chung</h2>
+
+        <article class="home-quote-card" id="homeQuoteCard">
+          <span class="home-card-tag" id="homeCardTag">Trích đoạn cảm xúc</span>
+          <blockquote class="home-quote-text" id="homeQuoteText"></blockquote>
+          <div class="home-quote-source" id="homeQuoteSource"></div>
+          <div class="home-quote-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnHomeNextQuote">↻ Đọc câu khác</button>
+            <button type="button" class="btn btn-yellow btn-sm hidden" id="btnHomeOpenBook">Mở cuốn sách này</button>
+          </div>
+        </article>
+
+        <div class="home-quick-nav">
+          <button type="button" class="btn btn-primary" data-home-go="all">Mở Tủ sách</button>
+          <button type="button" class="btn btn-secondary" data-home-go="reading">Tình hình đọc</button>
+          <button type="button" class="btn btn-secondary" data-home-go="wishlist">Kế hoạch mua</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Shelf Workspace View -->
+    <div id="shelfView">
     <!-- Editorial Snoopy Hero (Title + Daily Quote + Quick Members + Multiply Ink Art) -->
     <section class="editorial-hero" aria-label="Giới thiệu tủ sách">
       <div class="hero-copy">
@@ -96,34 +123,7 @@
     <!-- Inbox Banner: Gợi ý sách từ thành viên khác (chỉ hiện khi có gợi ý dành cho người đang xem) -->
     <section id="recommendInbox" class="recommend-inbox hidden" aria-label="Gợi ý đọc sách dành cho bạn"></section>
 
-    <!-- Compact Metric Strip -->
-    <section class="kpi-strip" aria-label="Thống kê tủ sách">
-      <article class="kpi-cell">
-        <span class="kpi-label"><span class="ui-ico ico-ink" data-ui-ico="library"></span> Tổng tủ sách</span>
-        <div class="kpi-value" id="kpiTotal">0</div>
-        <div class="kpi-sub" id="kpiFormatBreakdown">Giấy: 0 · Ebook: 0 · Truyện: 0</div>
-      </article>
-
-      <article class="kpi-cell">
-        <span class="kpi-label"><span class="ui-ico ico-gold" data-ui-ico="bookOpen"></span> Đang đọc</span>
-        <div class="kpi-value" id="kpiReading">0</div>
-        <div class="kpi-sub" id="kpiBorrowing">Đang cho mượn: 0 cuốn</div>
-      </article>
-
-      <article class="kpi-cell">
-        <span class="kpi-label"><span class="ui-ico ico-sage" data-ui-ico="checkCircle"></span> Đã đọc</span>
-        <div class="kpi-value" id="kpiCompleted">0</div>
-        <div class="kpi-sub" id="kpiSpent">Đã chi: 0 ₫</div>
-      </article>
-
-      <article class="kpi-cell">
-        <span class="kpi-label"><span class="ui-ico ico-accent" data-ui-ico="heart"></span> Kế hoạch mua</span>
-        <div class="kpi-value" id="kpiWishlist">0</div>
-        <div class="kpi-sub" id="kpiWishlistBudget">Dự kiến: 0 ₫</div>
-      </article>
-    </section>
-
-    <!-- Toolbar: Clean Tabs + Filters -->
+    <!-- Toolbar: Clean 7 Tabs + Filters (4 KPI đã chuyển gọn sang tab Thống kê & Ngân sách) -->
     <section class="toolbar-card">
       <div class="status-tabs" role="tablist" id="statusTabs">
         <button class="tab-btn active" data-status="all" role="tab"><span class="ui-ico" data-ui-ico="library"></span> Tất cả</button>
@@ -132,8 +132,7 @@
         <button class="tab-btn" data-status="wishlist" role="tab"><span class="ui-ico" data-ui-ico="heart"></span> Kế hoạch mua</button>
         <button class="tab-btn" data-status="borrowed" role="tab"><span class="ui-ico" data-ui-ico="share"></span> Đang mượn</button>
         <button class="tab-btn" data-status="quotes" role="tab"><span class="ui-ico" data-ui-ico="quote"></span> Sổ trích dẫn</button>
-        <button class="tab-btn" data-status="activity" role="tab"><span class="ui-ico" data-ui-ico="feather"></span> Nhật ký &amp; Gu đọc</button>
-        <button class="tab-btn" data-status="budget" role="tab"><span class="ui-ico" data-ui-ico="wallet"></span> Ngân sách</button>
+        <button class="tab-btn" data-status="budget" role="tab"><span class="ui-ico" data-ui-ico="wallet"></span> Thống kê &amp; Ngân sách</button>
       </div>
 
       <div class="filter-row">
@@ -187,6 +186,7 @@
         <p>Thử đổi bộ lọc hoặc nhấn <strong>＋ Thêm sách</strong> để đặt cuốn đầu tiên lên nóc nhà Snoopy.</p>
       </div>
     </section>
+    </div><!-- /#shelfView -->
   </main>
 
   <!-- Minimal Editorial Footer -->
@@ -505,9 +505,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="js/snoopy-icons.js?v=9"></script>
-  <script src="js/config.js?v=9"></script>
-  <script src="js/api.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/snoopy-icons.js?v=10"></script>
+  <script src="js/config.js?v=10"></script>
+  <script src="js/api.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

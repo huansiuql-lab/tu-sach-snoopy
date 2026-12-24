@@ -53,13 +53,32 @@
     return API.generateUniqueId(prefix);
   }
 
+  // V8: So khớp linh hoạt tên thành viên (VD: "Huấn" khớp cả "Anh Huấn" và "Huấn")
+  function stripHonorific(name) {
+    return String(name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^(anh|chị|chi|mẹ|me|em|bạn|ban)\s+/i, '')
+      .trim();
+  }
+
+  function memberMatches(val, member) {
+    if (!val || !member) return false;
+    const a = String(val).trim().toLowerCase();
+    const b = String(member).trim().toLowerCase();
+    if (a === b) return true;
+    const sa = stripHonorific(a);
+    const sb = stripHonorific(b);
+    return sa.length >= 2 && sa === sb;
+  }
+
   function isBorrowed(book) {
     return (
       book.status !== 'wishlist' &&
       book.currentHolder &&
       book.owner &&
       book.owner !== 'Chung' &&
-      book.currentHolder !== book.owner
+      !memberMatches(book.currentHolder, book.owner)
     );
   }
 
@@ -79,7 +98,7 @@
     if (!member || book.status === 'wishlist') {
       return { status: 'unread', progress: 0, rating: 0 };
     }
-    const mLogs = state.data.logs.filter((l) => l.bookId === book.id && l.member === member);
+    const mLogs = state.data.logs.filter((l) => l.bookId === book.id && memberMatches(l.member, member));
     const rateLog = mLogs.find((l) => Number(l.rating) > 0);
     const rating = rateLog ? Number(rateLog.rating) : 0;
 
@@ -99,10 +118,10 @@
     }
 
     // Fallback thông minh từ dữ liệu sách ban đầu (tương thích 100% 74 cuốn hiện có)
-    if (book.status === 'completed' && (book.owner === member || book.owner === 'Chung')) {
+    if (book.status === 'completed' && (memberMatches(book.owner, member) || book.owner === 'Chung')) {
       return { status: 'completed', progress: 100, rating };
     }
-    if (book.status === 'reading' && (book.currentHolder === member || book.owner === member)) {
+    if (book.status === 'reading' && (memberMatches(book.currentHolder, member) || memberMatches(book.owner, member))) {
       return { status: 'reading', progress: Number(book.progress) || 10, rating };
     }
     return { status: 'unread', progress: 0, rating };
@@ -197,7 +216,7 @@
     const items = [
       { value: 'all', label: `Cả tủ (${state.data.books.length})` },
       ...members.map((m) => {
-        const cnt = state.data.books.filter((b) => b.owner === m || b.currentHolder === m).length;
+        const cnt = state.data.books.filter((b) => memberMatches(b.owner, m) || memberMatches(b.currentHolder, m)).length;
         return { value: m, label: `${m} (${cnt})` };
       }),
       {
@@ -278,8 +297,9 @@
     $('fieldCurrentHolder').innerHTML = holderOpts;
   }
 
-  // Render KPI Dashboard
+  // Render KPI Dashboard (an toàn khi đã chuyển KPI sang tab Thống kê & Ngân sách)
   function renderKPIs() {
+    if (!$('kpiTotal')) return;
     const books = state.data.books;
     const total = books.length;
     const reading = books.filter((b) => b.status === 'reading');
@@ -325,7 +345,11 @@
         if (state.format !== 'all' && b.format !== state.format) return false;
         if (state.genre !== 'all' && b.genre !== state.genre) return false;
         if (state.member !== 'all') {
-          if (b.owner !== state.member && b.currentHolder !== state.member) return false;
+          if (state.member === 'Chung') {
+            if (b.owner !== 'Chung') return false;
+          } else if (!memberMatches(b.owner, state.member) && !memberMatches(b.currentHolder, state.member)) {
+            return false;
+          }
         }
         if (q) {
           const hay = `${b.title} ${b.author} ${b.genre} ${b.volume} ${b.quote} ${b.location}`.toLowerCase();
@@ -532,7 +556,7 @@
     });
   }
 
-  // Render Budget & Split Panel (Tab Ngân sách)
+  // Render Budget & Stats Panel (Tab Thống kê & Ngân sách — gộp 4 ô KPI + Gu đọc + Ngân sách + Nhật ký gần đây)
   function renderBudgetPanel() {
     const container = $('booksContainer');
     const emptyEl = $('emptyState');
@@ -540,8 +564,15 @@
 
     const books = state.data.books;
     const owned = books.filter((b) => b.status !== 'wishlist');
+    const reading = books.filter((b) => b.status === 'reading');
+    const completed = books.filter((b) => b.status === 'completed');
     const wishlist = books.filter((b) => b.status === 'wishlist');
+    const borrowed = books.filter(isBorrowed);
     const highWish = wishlist.filter((b) => b.priority === 'Cao');
+
+    const paperCount = books.filter((b) => b.format === 'Sách giấy').length;
+    const ebookCount = books.filter((b) => b.format === 'Ebook').length;
+    const comicCount = books.filter((b) => b.format === 'Truyện tranh').length;
 
     const totalSpent = owned.reduce((s, b) => s + (Number(b.price) || 0), 0);
     const totalWish = wishlist.reduce((s, b) => s + (Number(b.price) || 0), 0);
@@ -549,6 +580,17 @@
     const cap = Number(settings.budgetCap) || 0;
     const pct = cap > 0 ? Math.round((totalSpent / cap) * 100) : 0;
     const barClass = pct > 100 ? 'over' : pct >= 80 ? 'warn' : '';
+
+    // Gu đọc chung
+    const sharedCount = books.filter((b) => b.owner === 'Chung').length;
+    const genreCounts = {};
+    const authorCounts = {};
+    books.forEach((b) => {
+      if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
+      if (b.author && b.author !== 'Nhiều tác giả') authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
+    });
+    const topGenre = Object.entries(genreCounts).sort((a, b) => b[1] - a[1])[0];
+    const topAuthor = Object.entries(authorCounts).sort((a, b) => b[1] - a[1])[0];
 
     // Split by owner
     const ownerTotals = {};
@@ -560,57 +602,121 @@
       .sort((a, b) => b[1] - a[1])
       .map(([name, amt]) => `
         <div class="split-row">
-          <span>${name === 'Chung' ? '🤝 Sách Chung' : `👤 ${escapeHtml(name)}`}</span>
+          <span>${name === 'Chung' ? 'Sách Chung' : escapeHtml(name)}</span>
           <strong>${formatVND(amt)}</strong>
         </div>
       `).join('') || '<p style="font-size:0.86rem;color:var(--ink-muted)">Chưa có dữ liệu chi tiêu.</p>';
 
     const highWishRows = highWish.map((b) => `
       <div class="split-row" style="cursor:pointer" data-id="${escapeHtml(b.id)}">
-        <span>✉️ ${escapeHtml(b.title)}${b.volume ? ` (${escapeHtml(b.volume)})` : ''}</span>
+        <span>${escapeHtml(b.title)}${b.volume ? ` (${escapeHtml(b.volume)})` : ''}</span>
         <strong class="price-tag">${formatVND(b.price)}</strong>
       </div>
-    `).join('') || '<p style="font-size:0.86rem;color:var(--ink-muted)">Không có cuốn Wishlist nào ở mức ưu tiên Cao.</p>';
+    `).join('') || '<p style="font-size:0.86rem;color:var(--ink-muted)">Không có cuốn Kế hoạch mua nào ở mức ưu tiên Cao.</p>';
 
-    container.className = 'budget-grid';
+    const recentLogs = state.data.logs.slice(0, 10);
+
+    container.className = 'plan-board';
     container.innerHTML = `
-      <article class="budget-card budget-full">
-        <h3>💰 Hạn mức &amp; Tiến độ chi tiêu mua sách</h3>
-        <div class="split-row">
-          <span>Đã chi (Sách đã sở hữu)</span>
-          <strong>${formatVND(totalSpent)}</strong>
-        </div>
-        <div class="split-row">
-          <span>Hạn mức đặt ra (chỉnh trong Cài đặt)</span>
-          <strong>${cap > 0 ? formatVND(cap) : 'Chưa đặt hạn mức'}</strong>
-        </div>
-        ${cap > 0 ? `
-          <div class="budget-bar-track">
-            <div class="budget-bar-fill ${barClass}" style="width:${Math.min(pct, 100)}%"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:600">
-            <span>Đã dùng: ${pct}%</span>
-            <span>${cap >= totalSpent ? `Còn lại: ${formatVND(cap - totalSpent)}` : `Vượt hạn mức: ${formatVND(totalSpent - cap)}`}</span>
-          </div>
-        ` : ''}
-      </article>
+      <section class="kpi-strip" aria-label="Tổng quan tủ sách">
+        <article class="kpi-cell">
+          <span class="kpi-label"><span class="status-dot dot-total"></span> Tổng tủ sách</span>
+          <div class="kpi-value">${books.length}</div>
+          <div class="kpi-sub">Giấy: ${paperCount} · Ebook: ${ebookCount} · Truyện: ${comicCount}</div>
+        </article>
+        <article class="kpi-cell">
+          <span class="kpi-label"><span class="status-dot dot-reading"></span> Đang đọc</span>
+          <div class="kpi-value">${reading.length}</div>
+          <div class="kpi-sub">Đang cho mượn: ${borrowed.length} cuốn</div>
+        </article>
+        <article class="kpi-cell">
+          <span class="kpi-label"><span class="status-dot dot-completed"></span> Đã đọc</span>
+          <div class="kpi-value">${completed.length}</div>
+          <div class="kpi-sub">Đã chi: ${formatVND(totalSpent)}</div>
+        </article>
+        <article class="kpi-cell">
+          <span class="kpi-label"><span class="status-dot dot-wishlist"></span> Kế hoạch mua</span>
+          <div class="kpi-value">${wishlist.length}</div>
+          <div class="kpi-sub">Dự kiến: ${formatVND(totalWish)}</div>
+        </article>
+      </section>
 
-      <article class="budget-card">
-        <h3>👥 Chi tiêu theo Thành viên &amp; Quỹ Chung</h3>
-        ${splitRows}
-      </article>
+      <section class="taste-match-card" style="margin-bottom:0" aria-label="Gu đọc chung">
+        <div class="taste-stat">
+          <span class="taste-stat-label">Sách chung / đọc chung</span>
+          <span class="taste-stat-val">${sharedCount} cuốn</span>
+        </div>
+        <div class="taste-stat">
+          <span class="taste-stat-label">Thể loại chủ đạo</span>
+          <span class="taste-stat-val">${topGenre ? `${escapeHtml(topGenre[0])} (${topGenre[1]})` : '—'}</span>
+        </div>
+        <div class="taste-stat">
+          <span class="taste-stat-label">Tác giả nhiều sách nhất</span>
+          <span class="taste-stat-val">${topAuthor ? `${escapeHtml(topAuthor[0])} (${topAuthor[1]})` : '—'}</span>
+        </div>
+      </section>
 
-      <article class="budget-card">
-        <h3>🛍️ Giỏ mua đợt tới (Wishlist ưu tiên Cao)</h3>
-        ${highWishRows}
-        <div class="split-row" style="margin-top:8px;border-top:2px solid var(--ink);padding-top:10px">
-          <span><strong>Tổng cần cho đợt tới (${highWish.length} cuốn)</strong></span>
-          <strong class="price-tag">${formatVND(highWishTotal)}</strong>
-        </div>
-        <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:4px">
-          Tổng toàn bộ Wishlist (${wishlist.length} cuốn): ${formatVND(totalWish)}
-        </div>
-      </article>
+      <div class="budget-grid">
+        <article class="budget-card budget-full">
+          <h3>Hạn mức &amp; Tiến độ chi tiêu mua sách</h3>
+          <div class="split-row">
+            <span>Đã chi (Sách đã sở hữu)</span>
+            <strong>${formatVND(totalSpent)}</strong>
+          </div>
+          <div class="split-row">
+            <span>Hạn mức đặt ra (chỉnh trong Cài đặt)</span>
+            <strong>${cap > 0 ? formatVND(cap) : 'Chưa đặt hạn mức'}</strong>
+          </div>
+          ${cap > 0 ? `
+            <div class="budget-bar-track">
+              <div class="budget-bar-fill ${barClass}" style="width:${Math.min(pct, 100)}%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:600">
+              <span>Đã dùng: ${pct}%</span>
+              <span>${cap >= totalSpent ? `Còn lại: ${formatVND(cap - totalSpent)}` : `Vượt hạn mức: ${formatVND(totalSpent - cap)}`}</span>
+            </div>
+          ` : ''}
+        </article>
+
+        <article class="budget-card">
+          <h3>Chi tiêu theo Thành viên &amp; Quỹ Chung</h3>
+          ${splitRows}
+        </article>
+
+        <article class="budget-card">
+          <h3>Giỏ mua đợt tới (Ưu tiên Cao)</h3>
+          ${highWishRows}
+          <div class="split-row" style="margin-top:8px;border-top:1px solid var(--ink);padding-top:10px">
+            <span><strong>Tổng cần cho đợt tới (${highWish.length} cuốn)</strong></span>
+            <strong class="price-tag">${formatVND(highWishTotal)}</strong>
+          </div>
+          <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:4px">
+            Tổng toàn bộ Kế hoạch mua (${wishlist.length} cuốn): ${formatVND(totalWish)}
+          </div>
+        </article>
+      </div>
+
+      ${recentLogs.length ? `
+        <section class="plan-section">
+          <div class="plan-section-head"><h3>Nhật ký hoạt động gần đây</h3></div>
+          <div class="feed-list">
+            ${recentLogs.map((l) => {
+              const bk = books.find((x) => x.id === l.bookId);
+              return `
+                <div class="feed-card" data-id="${escapeHtml(l.bookId)}">
+                  <div>
+                    <div style="font-weight:600;margin-bottom:2px">
+                      <span style="color:var(--accent)">${escapeHtml(l.member)}</span> · ${escapeHtml(l.action)} · <strong>${escapeHtml(bk ? bk.title : l.bookId)}</strong>
+                    </div>
+                    <div style="font-size:0.82rem;color:var(--ink-secondary)">${escapeHtml(l.note)}</div>
+                  </div>
+                  <small style="color:var(--ink-muted);white-space:nowrap">${escapeHtml(l.date)}</small>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      ` : ''}
     `;
 
     container.querySelectorAll('[data-id]').forEach((el) => {
@@ -1998,6 +2104,101 @@
     renderBooks();
   });
 
+  // V8: Snoopy Quiet Home View (Nút Home mặt Snoopy)
+  let homeQuoteIdx = 0;
+  let homeCurrentBookId = '';
+
+  function getTimeGreeting() {
+    const h = new Date().getHours();
+    if (h < 12) return 'Chào buổi sáng bình yên';
+    if (h < 18) return 'Buổi chiều thư thả bên trang sách';
+    return 'Buổi tối ấm áp & dịu dàng';
+  }
+
+  function buildHomeInspirationPool() {
+    const pool = [];
+    const memberNames = (state.data.members || []).map((m) => m.toLowerCase());
+
+    // 1. Trích đoạn văn học thấm thía đã tuyển chọn
+    (CURATED_QUOTES || []).forEach((q) => {
+      pool.push({ tag: 'Trích đoạn cảm xúc', text: q.text, source: q.source, bookId: '' });
+    });
+
+    // 2. Trích dẫn hay từ các cuốn sách có trong tủ (không chứa tên thành viên)
+    state.data.books.forEach((b) => {
+      const q = String(b.quote || '').trim();
+      if (!q) return;
+      const low = q.toLowerCase();
+      if (memberNames.some((m) => m && low.includes(m))) return;
+      pool.push({ tag: 'Từ tủ sách của chúng ta', text: q, source: `${b.title} — ${b.author}`, bookId: b.id });
+    });
+
+    // 3. Gợi ý đọc dịu dàng hôm nay (sách người kia đã đọc mà mình chưa đọc)
+    const me = settings.activeUser;
+    const members = state.data.members || [];
+    const unread = state.data.books.filter((b) => {
+      if (b.status === 'wishlist') return false;
+      if (getMemberReadingState(b, me).status !== 'unread') return false;
+      return members.some((other) => !memberMatches(other, me) && getMemberReadingState(b, other).status === 'completed');
+    });
+    if (unread.length > 0) {
+      const pick = unread[Math.floor(Math.random() * unread.length)];
+      pool.splice(2, 0, {
+        tag: 'Gợi ý đọc hôm nay',
+        text: `Có một cuốn sách hay đang chờ bạn mở trang đầu tiên: “${pick.title}” của tác giả ${pick.author}.`,
+        source: `${pick.genre} · Đã có trên kệ`,
+        bookId: pick.id
+      });
+    }
+    return pool;
+  }
+
+  function renderHomeQuote() {
+    const pool = buildHomeInspirationPool();
+    if (!pool.length) return;
+    const item = pool[homeQuoteIdx % pool.length];
+    $('homeGreeting').textContent = getTimeGreeting();
+    $('homeCardTag').textContent = item.tag;
+    $('homeQuoteText').textContent = `“${item.text}”`;
+    $('homeQuoteSource').textContent = `— ${item.source}`;
+    homeCurrentBookId = item.bookId || '';
+    $('btnHomeOpenBook').classList.toggle('hidden', !homeCurrentBookId);
+  }
+
+  function openHomeView() {
+    $('shelfView').classList.add('hidden');
+    $('homeView').classList.remove('hidden');
+    homeQuoteIdx = Math.floor(Math.random() * Math.max(1, (CURATED_QUOTES || []).length));
+    renderHomeQuote();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function exitHomeView(targetTab = null) {
+    $('homeView').classList.add('hidden');
+    $('shelfView').classList.remove('hidden');
+    if (targetTab) {
+      state.activeTab = targetTab;
+      $('statusTabs').querySelectorAll('.tab-btn').forEach((t) => {
+        t.classList.toggle('active', t.dataset.status === targetTab);
+      });
+      renderBooks();
+    }
+  }
+
+  $('btnHomeBrand').addEventListener('click', openHomeView);
+  $('btnHomeNextQuote').addEventListener('click', () => {
+    homeQuoteIdx += 1;
+    renderHomeQuote();
+  });
+  $('btnHomeOpenBook').addEventListener('click', () => {
+    if (!homeCurrentBookId) return;
+    exitHomeView(null);
+    openDetailModal(homeCurrentBookId);
+  });
+  document.querySelectorAll('[data-home-go]').forEach((btn) => {
+    btn.addEventListener('click', () => exitHomeView(btn.dataset.homeGo));
+  });
+
   // Smart Picker, Mobile Filter Drawer & Mobile Bottom Bar
   $('btnSmartPicker').addEventListener('click', () => {
     openModal('pickerModal');
@@ -2028,11 +2229,7 @@
       }
       document.querySelectorAll('[data-mob-nav]').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      state.activeTab = action;
-      $('statusTabs').querySelectorAll('.tab-btn').forEach((t) => {
-        t.classList.toggle('active', t.dataset.status === action);
-      });
-      renderBooks();
+      exitHomeView(action);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });

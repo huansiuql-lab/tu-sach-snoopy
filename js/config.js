@@ -75,12 +75,48 @@ window.SNOOPY_CONFIG = {
       source: 'Nhà Giả Kim — Paulo Coelho'
     },
     {
+      text: 'Vị ngọt của cuộc đời đôi khi đến từ một cái ôm dịu dàng và một trái tim biết lắng nghe.',
+      source: 'Cây Cam Ngọt Của Tôi — José Mauro de Vasconcelos'
+    },
+    {
+      text: 'Tuổi thơ là khoảng trời trong trẻo nhất mà mỗi lần mở trang sách ra, ta lại thấy lòng mình dịu lại.',
+      source: 'Tôi Thấy Hoa Vàng Trên Cỏ Xanh — Nguyễn Nhật Ánh'
+    },
+    {
       text: 'Mỗi cuốn sách trên kệ không chỉ chứa chữ nghĩa, mà còn lưu giữ một khoảng thời gian ta đã sống thật chậm và thật sâu.',
       source: 'Góc đọc sách'
     },
     {
+      text: 'Người ta chỉ nhìn thấy rõ bằng trái tim. Điều cốt yếu thì mắt thường không thấy được.',
+      source: 'Hoàng Tử Bé — Antoine de Saint-Exupéry'
+    },
+    {
+      text: 'Một căn phòng không có sách cũng giống như một cơ thể không có linh hồn.',
+      source: 'Marcus Tullius Cicero'
+    },
+    {
+      text: 'Đọc một cuốn sách hay cũng như trò chuyện với những tâm hồn đẹp nhất của mọi thời đại.',
+      source: 'René Descartes'
+    },
+    {
       text: 'Người đọc sách sống nghìn cuộc đời trước khi nhắm mắt; kẻ không bao giờ đọc chỉ sống duy nhất một lần.',
       source: 'George R.R. Martin'
+    },
+    {
+      text: 'Hạnh phúc không phải là đi tìm những điều xa xôi, mà là biết trân trọng sự bình yên ngay trong từng trang giấy hôm nay.',
+      source: 'Góc bình yên'
+    },
+    {
+      text: 'Sách là giấc mơ mà bạn có thể cầm trọn trong đôi bàn tay mình.',
+      source: 'Neil Gaiman'
+    },
+    {
+      text: 'Khi thế giới ngoài kia quá ồn ào, hãy mở một trang sách — ở đó luôn có một khoảng lặng dành riêng cho bạn.',
+      source: 'Thư viện nhỏ'
+    },
+    {
+      text: 'Hãy giữ đầu ngẩng cao... đó là bí quyết dịu dàng nhất của cuộc sống.',
+      source: 'Peanuts — Charles M. Schulz'
     }
   ],
 
