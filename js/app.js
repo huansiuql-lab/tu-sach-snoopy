@@ -90,31 +90,20 @@
     if (book.coverUrl) {
       return `<div class="book-cover ${extraClass}"><img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" loading="lazy" /></div>`;
     }
-    const bg = coverColorFor(book.id);
-    const ico = ICONS[book.status] || ICONS.reading || '';
+    const art = book.status === 'wishlist' ? (ICONS.heart || '') : (ICONS.flower || '');
     return `
-      <div class="book-cover ${extraClass}" style="background:${bg}">
+      <div class="book-cover ${extraClass}">
         <div class="book-cover-fallback">
-          <div class="cover-snoopy-mini">${ico}</div>
-          <span>${escapeHtml(book.title.slice(0, 26))}${book.title.length > 26 ? '…' : ''}</span>
+          ${art}
+          <span class="cover-fallback-title">${escapeHtml(book.title.slice(0, 26))}${book.title.length > 26 ? '…' : ''}</span>
         </div>
       </div>
     `;
   }
 
   function mountSnoopyDecor() {
-    if ($('quoteMascot') && ICONS.writer) $('quoteMascot').innerHTML = ICONS.writer;
-    if ($('kpiIconTotal') && ICONS.total) $('kpiIconTotal').innerHTML = ICONS.total;
-    if ($('kpiIconReading') && ICONS.reading) $('kpiIconReading').innerHTML = ICONS.reading;
-    if ($('kpiIconCompleted') && ICONS.completed) $('kpiIconCompleted').innerHTML = ICONS.completed;
-    if ($('kpiIconWishlist') && ICONS.wishlist) $('kpiIconWishlist').innerHTML = ICONS.wishlist;
     if ($('emptyMascot') && ICONS.empty) $('emptyMascot').innerHTML = ICONS.empty;
-    if ($('footerPaws') && ICONS.paw) $('footerPaws').innerHTML = ICONS.paw.repeat(7);
-
-    document.querySelectorAll('.tab-ico[data-ico]').forEach((el) => {
-      const key = el.dataset.ico;
-      if (ICONS[key]) el.innerHTML = ICONS[key];
-    });
+    if ($('footerArt') && ICONS.footer) $('footerArt').innerHTML = ICONS.footer;
   }
 
   // Theme & Sync Header
@@ -123,8 +112,8 @@
     const slot = $('mascotSlot');
     if (settings.mascotUrl && settings.mascotUrl.trim()) {
       slot.innerHTML = `<img src="${escapeHtml(settings.mascotUrl.trim())}" alt="Snoopy Mascot" />`;
-    } else if (ICONS.total) {
-      slot.innerHTML = ICONS.total;
+    } else if (ICONS.avatar) {
+      slot.innerHTML = ICONS.avatar;
     }
   }
 
@@ -133,14 +122,14 @@
     if (!el) return;
     const members = state.data.members || ['Anh Huấn', 'Snoopy'];
     const items = [
-      { value: 'all', label: `📚 Cả tủ (${state.data.books.length})` },
+      { value: 'all', label: `Cả tủ (${state.data.books.length})` },
       ...members.map((m) => {
         const cnt = state.data.books.filter((b) => b.owner === m || b.currentHolder === m).length;
-        return { value: m, label: `👤 ${m} (${cnt})` };
+        return { value: m, label: `${m} (${cnt})` };
       }),
       {
         value: 'Chung',
-        label: `🤝 Sách Chung (${state.data.books.filter((b) => b.owner === 'Chung').length})`
+        label: `Sách Chung (${state.data.books.filter((b) => b.owner === 'Chung').length})`
       }
     ];
     el.innerHTML = items.map((it) => `
@@ -464,22 +453,20 @@
               ${renderCoverHtml(b)}
               <div class="book-info">
                 <div class="book-badges">
-                  <span class="status-badge ${meta.pillClass}"><span class="badge-snoopy-mini">${ICONS[b.status] || ''}</span> ${meta.label}</span>
-                  <span class="status-badge pill-format">${escapeHtml(b.format)}</span>
-                  ${borrowed ? `<span class="status-badge pill-borrow"><span class="badge-snoopy-mini">${ICONS.borrowed || ''}</span> Mượn</span>` : ''}
+                  <span class="status-badge ${meta.pillClass}">${meta.label}</span>
+                  ${borrowed ? `<span class="status-badge pill-borrow">Đang mượn</span>` : `<span class="status-badge pill-format">${escapeHtml(b.format)}</span>`}
                 </div>
                 <h3 class="book-title">${escapeHtml(b.title)}${b.volume ? ` <small>(${escapeHtml(b.volume)})</small>` : ''}</h3>
                 <div class="book-author">${escapeHtml(b.author)}</div>
                 <div class="book-meta-row">
-                  <span>👤 ${escapeHtml(b.owner || 'Chung')}</span>
-                  ${b.currentHolder ? `<span>📖 ${escapeHtml(b.currentHolder)}</span>` : ''}
+                  <span>${escapeHtml(b.owner || 'Chung')}</span>
+                  ${b.location ? `<span>· ${escapeHtml(b.location)}</span>` : ''}
                 </div>
               </div>
             </div>
             <div class="book-card-footer">
               ${b.status !== 'wishlist' ? `
                 <div class="progress-wrap">
-                  ${ICONS.paw || ''}
                   <div class="progress-track">
                     <div class="progress-fill ${progress >= 100 ? 'done' : ''}" style="width:${progress}%"></div>
                   </div>
