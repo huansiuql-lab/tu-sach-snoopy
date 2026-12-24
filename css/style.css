@@ -1177,6 +1177,265 @@ body {
 
 .hidden { display: none !important; }
 
+/* ==========================================================
+   V3: SNOOPY CHARACTER VISUAL OVERHAUL & PEANUTS DECOR
+   ========================================================== */
+
+.site-header {
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFF9E8 100%);
+  box-shadow: 0 3px 0 rgba(31, 31, 31, 0.08);
+}
+
+.mascot-hero {
+  width: 78px;
+  height: 64px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #DDF2F8 0%, #FFFDF7 75%);
+  padding: 2px;
+  transition: transform 0.2s ease;
+}
+
+.mascot-hero:hover {
+  transform: rotate(-3deg) scale(1.04);
+}
+
+.snoopy-hero-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.peanuts-tag {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 8px;
+  box-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+/* Writer Snoopy Comic Speech Bubble Quote */
+.quote-banner {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 14px;
+  align-items: center;
+}
+
+.quote-mascot {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
+
+.quote-mascot .snoopy-ico {
+  width: 60px;
+  height: 60px;
+}
+
+.quote-bubble {
+  flex: 1;
+  position: relative;
+  background: var(--paper);
+  border: var(--border);
+  border-left: 6px solid var(--red);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.quote-bubble::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 20px;
+  width: 12px;
+  height: 12px;
+  background: var(--red);
+  border-left: var(--border);
+  border-bottom: var(--border);
+  transform: rotate(45deg);
+}
+
+/* KPI Cards with Snoopy Character Badges */
+.kpi-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  overflow: hidden;
+}
+
+.kpi-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.kpi-head {
+  align-items: flex-start;
+}
+
+.kpi-sub-title {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.kpi-snoopy-badge {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.kpi-card:hover .kpi-snoopy-badge {
+  transform: scale(1.1) rotate(4deg);
+}
+
+.snoopy-ico {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Tab Mini Snoopy Icons */
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px 6px 8px;
+}
+
+.tab-ico {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tab-btn.active .tab-ico {
+  transform: scale(1.08);
+}
+
+/* Hardcover-Styled Fallback Book Cover + Mini Snoopy Badge */
+.book-cover {
+  position: relative;
+  border-left: 6px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.book-cover-fallback {
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed rgba(31, 31, 31, 0.35);
+  border-radius: 4px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.cover-snoopy-mini {
+  width: 34px;
+  height: 34px;
+}
+
+.badge-snoopy-mini {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Progress Paw Accent */
+.snoopy-paw {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* Book Card Lift */
+.book-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.book-card:hover {
+  transform: translate(-2px, -3px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+/* Empty State Snoopy */
+.snoopy-empty-svg {
+  width: 120px;
+  height: 90px;
+  margin: 0 auto 8px;
+  display: block;
+}
+
+/* Peanuts Comic Footer */
+.site-footer {
+  border-top: var(--border);
+  background: var(--paper);
+  padding: 18px 0 26px;
+  margin-top: 24px;
+}
+
+.footer-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.footer-paws {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  opacity: 0.35;
+}
+
+.footer-paws .snoopy-paw:nth-child(even) {
+  transform: translateY(-4px) rotate(18deg);
+}
+
+.footer-paws .snoopy-paw:nth-child(odd) {
+  transform: translateY(2px) rotate(-14deg);
+}
+
+.footer-quote {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+@media (max-width: 720px) {
+  .quote-mascot { display: none; }
+  .quote-bubble::before { display: none; }
+  .quote-bubble { flex-direction: column; align-items: flex-start; }
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }

@@ -4,6 +4,7 @@
 
 (function () {
   const { STATUS_META, COVER_COLORS, STANDARD_GENRES, RECOMMEND_OPTIONS } = window.SNOOPY_CONFIG;
+  const ICONS = window.SNOOPY_ICONS || {};
   const API = window.SnoopyAPI;
 
   let settings = API.loadSettings();
@@ -90,13 +91,30 @@
       return `<div class="book-cover ${extraClass}"><img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" loading="lazy" /></div>`;
     }
     const bg = coverColorFor(book.id);
-    const meta = STATUS_META[book.status] || STATUS_META.reading;
+    const ico = ICONS[book.status] || ICONS.reading || '';
     return `
       <div class="book-cover ${extraClass}" style="background:${bg}">
-        <span style="font-size:1.3rem;margin-bottom:4px">${meta.icon}</span>
-        <span>${escapeHtml(book.title.slice(0, 28))}${book.title.length > 28 ? '…' : ''}</span>
+        <div class="book-cover-fallback">
+          <div class="cover-snoopy-mini">${ico}</div>
+          <span>${escapeHtml(book.title.slice(0, 26))}${book.title.length > 26 ? '…' : ''}</span>
+        </div>
       </div>
     `;
+  }
+
+  function mountSnoopyDecor() {
+    if ($('quoteMascot') && ICONS.writer) $('quoteMascot').innerHTML = ICONS.writer;
+    if ($('kpiIconTotal') && ICONS.total) $('kpiIconTotal').innerHTML = ICONS.total;
+    if ($('kpiIconReading') && ICONS.reading) $('kpiIconReading').innerHTML = ICONS.reading;
+    if ($('kpiIconCompleted') && ICONS.completed) $('kpiIconCompleted').innerHTML = ICONS.completed;
+    if ($('kpiIconWishlist') && ICONS.wishlist) $('kpiIconWishlist').innerHTML = ICONS.wishlist;
+    if ($('emptyMascot') && ICONS.empty) $('emptyMascot').innerHTML = ICONS.empty;
+    if ($('footerPaws') && ICONS.paw) $('footerPaws').innerHTML = ICONS.paw.repeat(7);
+
+    document.querySelectorAll('.tab-ico[data-ico]').forEach((el) => {
+      const key = el.dataset.ico;
+      if (ICONS[key]) el.innerHTML = ICONS[key];
+    });
   }
 
   // Theme & Sync Header
@@ -105,17 +123,8 @@
     const slot = $('mascotSlot');
     if (settings.mascotUrl && settings.mascotUrl.trim()) {
       slot.innerHTML = `<img src="${escapeHtml(settings.mascotUrl.trim())}" alt="Snoopy Mascot" />`;
-    } else {
-      slot.innerHTML = `
-        <svg viewBox="0 0 80 80" class="doghouse-svg" aria-hidden="true">
-          <rect x="14" y="38" width="52" height="36" fill="#D93829" stroke="#1F1F1F" stroke-width="3" rx="2"/>
-          <polygon points="6,40 40,12 74,40" fill="#D93829" stroke="#1F1F1F" stroke-width="3" stroke-linejoin="round"/>
-          <line x1="18" y1="30" x2="62" y2="30" stroke="#1F1F1F" stroke-width="2" opacity="0.25"/>
-          <path d="M31,74 L31,52 A9,9 0 0,1 49,52 L49,74 Z" fill="#1F1F1F"/>
-          <rect x="29" y="6" width="22" height="7" rx="1.5" fill="#F4C430" stroke="#1F1F1F" stroke-width="2"/>
-          <line x1="33" y1="9.5" x2="47" y2="9.5" stroke="#1F1F1F" stroke-width="1.5"/>
-        </svg>
-      `;
+    } else if (ICONS.hero) {
+      slot.innerHTML = ICONS.hero;
     }
   }
 
@@ -420,9 +429,9 @@
               ${renderCoverHtml(b)}
               <div class="book-info">
                 <div class="book-badges">
-                  <span class="status-badge ${meta.pillClass}">${meta.icon} ${meta.label}</span>
+                  <span class="status-badge ${meta.pillClass}"><span class="badge-snoopy-mini">${ICONS[b.status] || ''}</span> ${meta.label}</span>
                   <span class="status-badge pill-format">${escapeHtml(b.format)}</span>
-                  ${borrowed ? `<span class="status-badge pill-borrow">🤝 Mượn</span>` : ''}
+                  ${borrowed ? `<span class="status-badge pill-borrow"><span class="badge-snoopy-mini">${ICONS.borrowed || ''}</span> Mượn</span>` : ''}
                 </div>
                 <h3 class="book-title">${escapeHtml(b.title)}${b.volume ? ` <small>(${escapeHtml(b.volume)})</small>` : ''}</h3>
                 <div class="book-author">${escapeHtml(b.author)}</div>
@@ -435,6 +444,7 @@
             <div class="book-card-footer">
               ${b.status !== 'wishlist' ? `
                 <div class="progress-wrap">
+                  ${ICONS.paw || ''}
                   <div class="progress-track">
                     <div class="progress-fill ${progress >= 100 ? 'done' : ''}" style="width:${progress}%"></div>
                   </div>
@@ -1325,6 +1335,7 @@
     API.saveSettings(settings);
     showToast('Đã nhận cấu hình từ Link mời thành viên! Đang đồng bộ...');
   }
+  mountSnoopyDecor();
   applyThemeSettings();
   renderAll();
   syncNow(Boolean(invitedConfig));

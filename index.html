@@ -23,20 +23,12 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
-        <div class="mascot-slot" id="mascotSlot" title="Nhấn Cài đặt để đổi ảnh Snoopy cá nhân">
-          <!-- Default original minimal Peanuts-inspired red doghouse SVG -->
-          <svg viewBox="0 0 80 80" class="doghouse-svg" aria-hidden="true">
-            <rect x="14" y="38" width="52" height="36" fill="#D93829" stroke="#1F1F1F" stroke-width="3" rx="2"/>
-            <polygon points="6,40 40,12 74,40" fill="#D93829" stroke="#1F1F1F" stroke-width="3" stroke-linejoin="round"/>
-            <line x1="18" y1="30" x2="62" y2="30" stroke="#1F1F1F" stroke-width="2" opacity="0.25"/>
-            <path d="M31,74 L31,52 A9,9 0 0,1 49,52 L49,74 Z" fill="#1F1F1F"/>
-            <!-- Little book resting on top -->
-            <rect x="29" y="6" width="22" height="7" rx="1.5" fill="#F4C430" stroke="#1F1F1F" stroke-width="2"/>
-            <line x1="33" y1="9.5" x2="47" y2="9.5" stroke="#1F1F1F" stroke-width="1.5"/>
-          </svg>
-        </div>
+        <div class="mascot-slot mascot-hero" id="mascotSlot" title="Nhấn Cài đặt để đổi ảnh Snoopy cá nhân"></div>
         <div class="brand-text">
-          <h1 id="shelfTitle">Tủ Sách Nhà Snoopy</h1>
+          <div class="brand-title-row">
+            <h1 id="shelfTitle">Tủ Sách Nhà Snoopy</h1>
+            <span class="peanuts-tag">PEANUTS EDITION</span>
+          </div>
           <p class="brand-subtitle" id="syncStatusText">
             <span class="status-dot status-local" id="syncDot"></span>
             <span id="syncLabel">Chế độ Demo (Lưu trên trình duyệt)</span>
@@ -66,51 +58,65 @@
   </header>
 
   <main class="container main-content">
-    <!-- Daily Quote Banner -->
+    <!-- Daily Quote Banner (Writer Snoopy Comic Speech Bubble) -->
     <section class="quote-banner hidden" id="dailyQuoteBar" aria-label="Trích dẫn mỗi ngày">
-      <div class="quote-banner-content">
-        <span class="quote-banner-tag">💬 Trích dẫn từ tủ sách</span>
-        <p class="quote-banner-text" id="dailyQuoteText"></p>
-        <span class="quote-banner-source" id="dailyQuoteSource"></span>
+      <div class="quote-mascot" id="quoteMascot"></div>
+      <div class="quote-bubble">
+        <div class="quote-banner-content">
+          <span class="quote-banner-tag">Trích dẫn hay từ tủ sách nhà Snoopy</span>
+          <p class="quote-banner-text" id="dailyQuoteText"></p>
+          <span class="quote-banner-source" id="dailyQuoteSource"></span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnNextQuote" title="Xem trích dẫn khác">↻ Câu khác</button>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" id="btnNextQuote" title="Xem trích dẫn khác">↻ Câu khác</button>
     </section>
 
     <!-- KPI Dashboard -->
     <section class="kpi-grid" aria-label="Thống kê tủ sách">
       <article class="kpi-card kpi-total">
         <div class="kpi-head">
-          <span class="kpi-label">Tổng tủ sách</span>
-          <span class="kpi-badge">📚</span>
+          <div>
+            <span class="kpi-label">Tổng tủ sách</span>
+            <div class="kpi-value" id="kpiTotal">0</div>
+          </div>
+          <div class="kpi-snoopy-badge" id="kpiIconTotal"></div>
         </div>
-        <div class="kpi-value" id="kpiTotal">0</div>
         <div class="kpi-sub" id="kpiFormatBreakdown">Giấy: 0 · Ebook: 0 · Truyện: 0</div>
       </article>
 
       <article class="kpi-card kpi-reading">
         <div class="kpi-head">
-          <span class="kpi-label">Snoopy on the Doghouse</span>
-          <span class="kpi-pill pill-reading">Đang đọc</span>
+          <div>
+            <span class="kpi-pill pill-reading">Đang đọc</span>
+            <span class="kpi-label kpi-sub-title">Snoopy on the Doghouse</span>
+            <div class="kpi-value" id="kpiReading">0</div>
+          </div>
+          <div class="kpi-snoopy-badge" id="kpiIconReading"></div>
         </div>
-        <div class="kpi-value" id="kpiReading">0</div>
         <div class="kpi-sub" id="kpiBorrowing">Đang cho mượn: 0 cuốn</div>
       </article>
 
       <article class="kpi-card kpi-completed">
         <div class="kpi-head">
-          <span class="kpi-label">Happy Dance!</span>
-          <span class="kpi-pill pill-completed">Đã đọc</span>
+          <div>
+            <span class="kpi-pill pill-completed">Đã đọc</span>
+            <span class="kpi-label kpi-sub-title">Happy Dance!</span>
+            <div class="kpi-value" id="kpiCompleted">0</div>
+          </div>
+          <div class="kpi-snoopy-badge" id="kpiIconCompleted"></div>
         </div>
-        <div class="kpi-value" id="kpiCompleted">0</div>
         <div class="kpi-sub" id="kpiSpent">Đã chi: 0 ₫</div>
       </article>
 
       <article class="kpi-card kpi-wishlist">
         <div class="kpi-head">
-          <span class="kpi-label">Wishlist Letter</span>
-          <span class="kpi-pill pill-wishlist">Sắp mua</span>
+          <div>
+            <span class="kpi-pill pill-wishlist">Sắp mua</span>
+            <span class="kpi-label kpi-sub-title">Wishlist Letter</span>
+            <div class="kpi-value" id="kpiWishlist">0</div>
+          </div>
+          <div class="kpi-snoopy-badge" id="kpiIconWishlist"></div>
         </div>
-        <div class="kpi-value" id="kpiWishlist">0</div>
         <div class="kpi-sub" id="kpiWishlistBudget">Dự kiến: 0 ₫</div>
       </article>
     </section>
@@ -118,13 +124,13 @@
     <!-- Toolbar: Tabs + Filters + Search + View Toggle -->
     <section class="toolbar-card">
       <div class="status-tabs" role="tablist" id="statusTabs">
-        <button class="tab-btn active" data-status="all" role="tab">Tất cả</button>
-        <button class="tab-btn" data-status="reading" role="tab">🏠 Đang đọc</button>
-        <button class="tab-btn" data-status="completed" role="tab">🎵 Đã đọc</button>
-        <button class="tab-btn" data-status="wishlist" role="tab">✉️ Sắp mua</button>
-        <button class="tab-btn" data-status="borrowed" role="tab">🤝 Đang mượn</button>
-        <button class="tab-btn" data-status="activity" role="tab">📜 Nhật ký nhóm</button>
-        <button class="tab-btn" data-status="budget" role="tab">💰 Ngân sách</button>
+        <button class="tab-btn active" data-status="all" role="tab"><span class="tab-ico" data-ico="total"></span> Tất cả</button>
+        <button class="tab-btn" data-status="reading" role="tab"><span class="tab-ico" data-ico="reading"></span> Đang đọc</button>
+        <button class="tab-btn" data-status="completed" role="tab"><span class="tab-ico" data-ico="completed"></span> Đã đọc</button>
+        <button class="tab-btn" data-status="wishlist" role="tab"><span class="tab-ico" data-ico="wishlist"></span> Sắp mua</button>
+        <button class="tab-btn" data-status="borrowed" role="tab"><span class="tab-ico" data-ico="borrowed"></span> Đang mượn</button>
+        <button class="tab-btn" data-status="activity" role="tab"><span class="tab-ico" data-ico="writer"></span> Nhật ký nhóm</button>
+        <button class="tab-btn" data-status="budget" role="tab"><span class="tab-ico" data-ico="budget"></span> Ngân sách</button>
       </div>
 
       <div class="filter-row">
@@ -164,11 +170,20 @@
     <!-- Empty State -->
     <section id="emptyState" class="empty-state hidden">
       <div class="empty-comic-bubble">
+        <div id="emptyMascot"></div>
         <h3>Chưa có cuốn sách nào khớp bộ lọc!</h3>
         <p>Thử đổi bộ lọc hoặc nhấn <strong>＋ Thêm sách</strong> để đặt cuốn đầu tiên lên nóc nhà Snoopy.</p>
       </div>
     </section>
   </main>
+
+  <!-- Peanuts Comic Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-paws" id="footerPaws" aria-hidden="true"></div>
+      <p class="footer-quote">“Keep looking up... that’s the secret of life.” — <strong>Tủ Sách Nhà Snoopy</strong></p>
+    </div>
+  </footer>
 
   <!-- Modal: Add / Edit Book -->
   <div class="modal-backdrop hidden" id="bookModal">
@@ -416,6 +431,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
+  <script src="js/snoopy-icons.js"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/app.js"></script>

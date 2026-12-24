@@ -1,8 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="24" fill="#FFF4CC" stroke="#1F1F1F" stroke-width="5"/>
-  <rect x="24" y="58" width="72" height="46" fill="#D93829" stroke="#1F1F1F" stroke-width="4.5" rx="3"/>
-  <polygon points="12,60 60,20 108,60" fill="#D93829" stroke="#1F1F1F" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M47,104 L47,76 A13,13 0 0,1 73,76 L73,104 Z" fill="#1F1F1F"/>
-  <rect x="44" y="10" width="32" height="10" rx="2" fill="#F4C430" stroke="#1F1F1F" stroke-width="3"/>
-  <line x1="50" y1="15" x2="70" y2="15" stroke="#1F1F1F" stroke-width="2"/>
+  <rect width="120" height="120" rx="26" fill="#FFF4CC" stroke="#1A1A1A" stroke-width="5"/>
+  <!-- Nhà chó đỏ -->
+  <rect x="24" y="68" width="72" height="40" fill="#D93829" stroke="#1A1A1A" stroke-width="4" rx="3"/>
+  <polygon points="12,70 60,40 108,70" fill="#D93829" stroke="#1A1A1A" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M48,108 L48,84 A12,12 0 0,1 72,84 L72,108 Z" fill="#1A1A1A"/>
+  <!-- Snoopy nằm trên mái nhà -->
+  <ellipse cx="52" cy="48" rx="18" ry="8.5" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3.5"/>
+  <ellipse cx="46" cy="47" rx="5" ry="3.2" fill="#1A1A1A"/>
+  <line x1="66" y1="42" x2="68" y2="52" stroke="#D93829" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M67,42 C67,28 79,25 89,29 C97,32 98,39 92,45 C87,49 74,49 67,46 Z" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3.5"/>
+  <ellipse cx="72" cy="44" rx="5.5" ry="10" transform="rotate(14 72 44)" fill="#1A1A1A"/>
+  <circle cx="95" cy="33" r="4" fill="#1A1A1A"/>
+  <path d="M80,34 Q82.5,31.5 85,34" fill="none" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Woodstock -->
+  <circle cx="51" cy="33" r="5.5" fill="#F4C430" stroke="#1A1A1A" stroke-width="2.5"/>
+  <polygon points="56,32 62,34 56,36" fill="#F4C430" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
 </svg>
