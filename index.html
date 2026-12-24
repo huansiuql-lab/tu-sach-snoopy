@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#D93829" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Tủ Sách Snoopy" />
-  <title>Tủ Sách Nhà Snoopy — Shared Bookshelf</title>
+  <meta name="apple-mobile-web-app-title" content="Tủ Sách Chung" />
+  <title>Tủ Sách Chung</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="assets/snoopy-smile.jpg" type="image/jpeg" />
   <link rel="apple-touch-icon" href="assets/snoopy-smile.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body>
   <!-- Member Lock Screen (2-Layer PIN Verification via Google Apps Script) -->
@@ -24,16 +24,16 @@
       <h1 class="lock-title" id="lockShelfTitle">Tủ Sách Chung</h1>
       <p class="lock-desc">Nhập mã PIN thành viên để mở khóa và đồng bộ dữ liệu tủ sách.</p>
 
-      <form id="lockForm" class="lock-form">
+      <form id="lockForm" class="lock-form" novalidate>
         <div class="form-group">
           <label for="lockPinInput">Mã PIN thành viên</label>
-          <input type="password" id="lockPinInput" required autocomplete="current-password" placeholder="Nhập mã PIN..." />
+          <input type="password" id="lockPinInput" autocomplete="current-password" placeholder="Nhập mã PIN..." />
         </div>
 
         <details id="lockApiDetails" class="lock-api-details" open>
-          <summary>Địa chỉ kết nối Google Sheets</summary>
+          <summary>Địa chỉ kết nối Google Sheets (chỉ nhập lần đầu)</summary>
           <div class="form-group" style="margin-top:8px">
-            <input type="url" id="lockApiUrl" required placeholder="https://script.google.com/macros/s/.../exec" />
+            <input type="url" id="lockApiUrl" placeholder="Dán URL Apps Script (.../exec)" />
           </div>
         </details>
 
@@ -93,6 +93,9 @@
       </div>
     </section>
 
+    <!-- Inbox Banner: Gợi ý sách từ thành viên khác (chỉ hiện khi có gợi ý dành cho người đang xem) -->
+    <section id="recommendInbox" class="recommend-inbox hidden" aria-label="Gợi ý đọc sách dành cho bạn"></section>
+
     <!-- Compact Metric Strip -->
     <section class="kpi-strip" aria-label="Thống kê tủ sách">
       <article class="kpi-cell">
@@ -114,7 +117,7 @@
       </article>
 
       <article class="kpi-cell">
-        <span class="kpi-label"><span class="ui-ico ico-accent" data-ui-ico="heart"></span> Sắp mua</span>
+        <span class="kpi-label"><span class="ui-ico ico-accent" data-ui-ico="heart"></span> Kế hoạch mua</span>
         <div class="kpi-value" id="kpiWishlist">0</div>
         <div class="kpi-sub" id="kpiWishlistBudget">Dự kiến: 0 ₫</div>
       </article>
@@ -124,11 +127,12 @@
     <section class="toolbar-card">
       <div class="status-tabs" role="tablist" id="statusTabs">
         <button class="tab-btn active" data-status="all" role="tab"><span class="ui-ico" data-ui-ico="library"></span> Tất cả</button>
-        <button class="tab-btn" data-status="reading" role="tab"><span class="ui-ico" data-ui-ico="bookOpen"></span> Đang đọc</button>
+        <button class="tab-btn" data-status="reading" role="tab"><span class="ui-ico" data-ui-ico="bookOpen"></span> Tình hình đọc</button>
         <button class="tab-btn" data-status="completed" role="tab"><span class="ui-ico" data-ui-ico="checkCircle"></span> Đã đọc</button>
-        <button class="tab-btn" data-status="wishlist" role="tab"><span class="ui-ico" data-ui-ico="heart"></span> Sắp mua</button>
+        <button class="tab-btn" data-status="wishlist" role="tab"><span class="ui-ico" data-ui-ico="heart"></span> Kế hoạch mua</button>
         <button class="tab-btn" data-status="borrowed" role="tab"><span class="ui-ico" data-ui-ico="share"></span> Đang mượn</button>
-        <button class="tab-btn" data-status="activity" role="tab"><span class="ui-ico" data-ui-ico="feather"></span> Nhật ký nhóm</button>
+        <button class="tab-btn" data-status="quotes" role="tab"><span class="ui-ico" data-ui-ico="quote"></span> Sổ trích dẫn</button>
+        <button class="tab-btn" data-status="activity" role="tab"><span class="ui-ico" data-ui-ico="feather"></span> Nhật ký &amp; Gu đọc</button>
         <button class="tab-btn" data-status="budget" role="tab"><span class="ui-ico" data-ui-ico="wallet"></span> Ngân sách</button>
       </div>
 
@@ -136,6 +140,13 @@
         <div class="search-box">
           <input type="search" id="searchInput" placeholder="Tìm tên sách, tác giả, ghi chú..." />
         </div>
+        <button type="button" class="btn btn-secondary mobile-only" id="btnToggleFilters">
+          <span class="ui-ico" data-ui-ico="filter"></span> Lọc
+        </button>
+        <button type="button" class="btn btn-yellow" id="btnSmartPicker" title="Gợi ý ngẫu nhiên 1 cuốn để đọc">
+          <span class="ui-ico" data-ui-ico="sparkle"></span> Hôm nay đọc gì?
+        </button>
+        <div class="filter-controls" id="filterControls">
         <select id="filterFormat" aria-label="Lọc định dạng">
           <option value="all">Mọi định dạng</option>
           <option value="Sách giấy">Sách giấy</option>
@@ -158,7 +169,9 @@
         </select>
         <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
           <button class="view-btn active" id="btnViewGrid" title="Dạng kệ thẻ">▦</button>
+          <button class="view-btn" id="btnViewAuthor" title="Gom theo Tác giả">👤</button>
           <button class="view-btn" id="btnViewTable" title="Dạng bảng chi tiết">☰</button>
+        </div>
         </div>
       </div>
     </section>
@@ -341,10 +354,24 @@
             <input type="password" id="settingPin" placeholder="VD: snoopy2026" />
           </div>
           <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="btnSaveSync">Lưu & Kết nối</button>
+            <button type="button" class="btn btn-primary" id="btnSaveSync">Lưu &amp; Kết nối</button>
             <button type="button" class="btn btn-yellow" id="btnCopyInviteLink" title="Tạo link mời để thành viên khác bấm 1 chạm tự kết nối">🔗 Sao chép Link mời</button>
-            <button type="button" class="btn btn-secondary" id="btnDisconnectSync">Dùng chế độ Demo (Local)</button>
+            <button type="button" class="btn btn-secondary" id="btnShowQrInvite" title="Hiện mã QR để quét trên điện thoại">📱 Mã QR mời</button>
+            <button type="button" class="btn btn-secondary" id="btnDisconnectSync">Ngắt kết nối</button>
           </div>
+          <div id="qrInviteBox" class="qr-invite-box hidden">
+            <img id="qrInviteImg" alt="Mã QR mời thành viên" />
+            <p>Quét mã bằng camera điện thoại, sau đó nhập mã PIN thành viên để mở khóa ngay.</p>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>2. Tự động tìm Ảnh bìa thật (Batch Cover Enricher)</h3>
+          <p style="font-size:0.8rem;color:var(--ink-secondary)">Quét các cuốn sách chưa có ảnh bìa qua Google Books để bổ sung bìa thật lên Google Sheets.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-yellow" id="btnBatchCovers">🖼️ Tìm ảnh bìa cho sách chưa có bìa</button>
+          </div>
+          <div id="batchCoverStatus" class="hidden" style="font-size:0.8rem;color:var(--ink-secondary)"></div>
         </div>
 
         <div class="settings-section">
@@ -428,12 +455,59 @@
     </div>
   </div>
 
+  <!-- Modal: Smart Book Picker (Hôm nay đọc gì?) -->
+  <div class="modal-backdrop hidden" id="pickerModal">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h2>Hôm nay đọc gì?</h2>
+        <button class="modal-close" data-close="pickerModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="picker-filters">
+          <select id="pickerMode" aria-label="Chế độ gợi ý">
+            <option value="other_member">Sách người kia đã đọc (chưa có đánh giá của bạn)</option>
+            <option value="all">Ngẫu nhiên toàn tủ sách</option>
+            <option value="detective">Dòng Trinh thám &amp; Tâm lý tội phạm</option>
+            <option value="literature">Dòng Văn học &amp; Tiểu thuyết</option>
+            <option value="wishlist">Chọn 1 cuốn trong Wishlist để mua</option>
+          </select>
+          <button type="button" class="btn btn-primary" id="btnRollPicker">🎲 Rút gợi ý</button>
+        </div>
+        <div id="pickerResult" class="picker-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Thumb-friendly <= 640px) -->
+  <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
+    <button type="button" class="mob-nav-btn active" data-mob-nav="all">
+      <span class="ui-ico" data-ui-ico="library"></span>
+      <span>Tủ sách</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="reading">
+      <span class="ui-ico" data-ui-ico="bookOpen"></span>
+      <span>Đọc</span>
+    </button>
+    <button type="button" class="mob-nav-btn mob-nav-add" data-mob-nav="add">
+      <span class="ui-ico" data-ui-ico="plus"></span>
+      <span>Thêm</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="wishlist">
+      <span class="ui-ico" data-ui-ico="heart"></span>
+      <span>KH Mua</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="settings">
+      <span class="ui-ico" data-ui-ico="settings"></span>
+      <span>Cài đặt</span>
+    </button>
+  </nav>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="js/snoopy-icons.js?v=7"></script>
-  <script src="js/config.js?v=7"></script>
-  <script src="js/api.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/snoopy-icons.js?v=9"></script>
+  <script src="js/config.js?v=9"></script>
+  <script src="js/api.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>
