@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body>
   <!-- Member Lock Screen (2-Layer PIN Verification via Google Apps Script) -->
@@ -48,15 +48,11 @@
   <!-- Minimal Sticky Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <button type="button" class="brand-group brand-home-btn" id="btnHomeBrand" title="Về Trang Chủ Snoopy (Góc cảm xúc & trích đoạn hay)">
+      <button type="button" class="brand-home-icon" id="btnHomeBrand" title="Về Trang Chủ Snoopy" aria-label="Về Trang Chủ">
         <div class="mascot-avatar" id="mascotSlot"></div>
-        <div class="brand-text">
-          <h1 id="shelfTitle">Tủ Sách Chung</h1>
-          <p class="brand-subtitle" id="syncStatusText">
-            <span class="status-dot status-local" id="syncDot"></span>
-            <span id="syncLabel">Đang kết nối...</span>
-          </p>
-        </div>
+        <span class="avatar-sync-dot status-local" id="syncDot" title="Trạng thái đồng bộ"></span>
+        <span class="sr-only" id="shelfTitle">Tủ Sách Chung</span>
+        <span class="sr-only" id="syncLabel">Đang kết nối...</span>
       </button>
 
       <div class="header-actions">
@@ -505,9 +501,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="js/snoopy-icons.js?v=10"></script>
-  <script src="js/config.js?v=10"></script>
-  <script src="js/api.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/snoopy-icons.js?v=11"></script>
+  <script src="js/config.js?v=11"></script>
+  <script src="js/api.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>

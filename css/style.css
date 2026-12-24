@@ -2058,22 +2058,49 @@ body {
    V8: SNOOPY QUIET HOME + SEAMLESS INK BLEND
    ========================================================== */
 
-.brand-home-btn {
+.brand-home-icon {
+  position: relative;
   border: none;
   background: transparent;
-  padding: 4px 8px 4px 2px;
-  border-radius: 12px;
+  padding: 2px;
+  border-radius: 50%;
   cursor: pointer;
-  text-align: left;
-  transition: background 0.15s ease, transform 0.12s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-.brand-home-btn:hover {
-  background: var(--surface-warm);
+.brand-home-icon .mascot-avatar {
+  width: 46px;
+  height: 46px;
 }
 
-.brand-home-btn:active {
-  transform: scale(0.98);
+.brand-home-icon:hover {
+  transform: scale(1.06);
+}
+
+.brand-home-icon:active {
+  transform: scale(0.96);
+}
+
+.avatar-sync-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 /* Khử hoàn toàn khung chữ nhật nền ngà của tranh nét mực trên nền giấy #FAF7F2 */

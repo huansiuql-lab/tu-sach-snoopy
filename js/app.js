@@ -247,8 +247,11 @@
   function updateSyncIndicator(status, message) {
     const dot = $('syncDot');
     const label = $('syncLabel');
-    dot.className = 'status-dot ' + (status === 'live' ? 'status-live' : status === 'error' ? 'status-error' : 'status-local');
-    label.textContent = message;
+    if (dot) {
+      dot.className = 'avatar-sync-dot ' + (status === 'live' ? 'status-live' : status === 'error' ? 'status-error' : 'status-local');
+      dot.title = message;
+    }
+    if (label) label.textContent = message;
   }
 
   // Populate Dynamic Selects (Members & Genres)
