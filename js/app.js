@@ -93,38 +93,190 @@
     return Number(book.rating) || 0;
   }
 
-  // V7: Trạng thái đọc ĐỘC LẬP của từng thành viên trên cùng 1 cuốn sách
+  // V7+V9: Trạng thái đọc ĐỘC LẬP & Mốc chương/phút nghe của từng thành viên
   function getMemberReadingState(book, member) {
     if (!member || book.status === 'wishlist') {
-      return { status: 'unread', progress: 0, rating: 0 };
+      return { status: 'unread', progress: 0, rating: 0, bookmark: '' };
     }
     const mLogs = state.data.logs.filter((l) => l.bookId === book.id && memberMatches(l.member, member));
     const rateLog = mLogs.find((l) => Number(l.rating) > 0);
     const rating = rateLog ? Number(rateLog.rating) : 0;
+    let bookmark = '';
+    for (const l of mLogs) {
+      const bm = String(l.note || '').match(/\[MARK:([^\]]+)\]/);
+      if (bm) { bookmark = bm[1].trim(); break; }
+    }
 
     for (const l of mLogs) {
-      if (l.action === 'Hoàn thành') return { status: 'completed', progress: 100, rating };
+      if (l.action === 'Hoàn thành') return { status: 'completed', progress: 100, rating, bookmark };
       if (l.action === 'Cập nhật tiến độ') {
         const m = String(l.note || '').match(/\[PCT:(\d+)\]|(\d+)%/);
         const pct = m ? Math.min(100, Number(m[1] || m[2]) || 0) : 0;
-        return { status: pct >= 100 ? 'completed' : pct > 0 ? 'reading' : 'unread', progress: pct, rating };
+        return { status: pct >= 100 ? 'completed' : pct > 0 ? 'reading' : 'unread', progress: pct, rating, bookmark };
       }
       if (l.action === 'Đánh giá' && Number(l.rating) > 0) {
-        return { status: 'completed', progress: 100, rating };
+        return { status: 'completed', progress: 100, rating, bookmark };
       }
       if (l.action === 'Mượn sách') {
-        return { status: 'reading', progress: 10, rating };
+        return { status: 'reading', progress: 10, rating, bookmark };
       }
     }
 
-    // Fallback thông minh từ dữ liệu sách ban đầu (tương thích 100% 74 cuốn hiện có)
     if (book.status === 'completed' && (memberMatches(book.owner, member) || book.owner === 'Chung')) {
-      return { status: 'completed', progress: 100, rating };
+      return { status: 'completed', progress: 100, rating, bookmark };
     }
     if (book.status === 'reading' && (memberMatches(book.currentHolder, member) || memberMatches(book.owner, member))) {
-      return { status: 'reading', progress: Number(book.progress) || 10, rating };
+      return { status: 'reading', progress: Number(book.progress) || 10, rating, bookmark };
     }
-    return { status: 'unread', progress: 0, rating };
+    return { status: 'unread', progress: 0, rating, bookmark };
+  }
+
+  // V9: Tiện ích Chữ lớn (A+), Nền Đọc Đêm, Giọng nói (Voice-to-Text), Trình phát Audio/YouTube & Xuất ảnh Trích dẫn
+  function applyComfortSettings() {
+    document.documentElement.classList.toggle('large-text', Boolean(settings.largeText));
+    document.body.classList.toggle('night-paper', Boolean(settings.nightMode));
+    if ($('btnToggleFontSize')) $('btnToggleFontSize').classList.toggle('active', Boolean(settings.largeText));
+    if ($('btnToggleNight')) $('btnToggleNight').classList.toggle('active', Boolean(settings.nightMode));
+  }
+
+  function attachVoiceToInput(btn, inputEl) {
+    if (!btn || !inputEl) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      btn.addEventListener('click', () => showToast('Trình duyệt này chưa hỗ trợ nhập bằng giọng nói.'));
+      return;
+    }
+    let rec = null;
+    btn.addEventListener('click', () => {
+      if (rec) {
+        rec.stop();
+        return;
+      }
+      rec = new SR();
+      rec.lang = 'vi-VN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      btn.classList.add('listening');
+      showToast('Đang nghe... hãy nói tiếng Việt.');
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        inputEl.value = inputEl.value ? `${inputEl.value.trim()} ${transcript}` : transcript;
+        inputEl.focus();
+      };
+      rec.onerror = () => showToast('Không nhận được giọng nói, thử lại nhé.');
+      rec.onend = () => {
+        btn.classList.remove('listening');
+        rec = null;
+      };
+      rec.start();
+    });
+  }
+
+  function renderMediaPlayerHtml(book) {
+    const link = String(book.link || '').trim();
+    if (!link) return '';
+    // YouTube embed cho Sách nói
+    const ytMatch = link.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    if (ytMatch && (book.format === 'Audiobook' || book.format === 'Ebook')) {
+      return `
+        <div class="media-player-box">
+          <div style="font-size:0.78rem;font-weight:600;color:var(--ink-secondary);margin-bottom:8px">🎧 Trình phát Sách nói trực tiếp</div>
+          <iframe src="https://www.youtube.com/embed/${ytMatch[1]}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+      `;
+    }
+    // Direct audio file (.mp3 / .m4a / .ogg / .wav)
+    if (/\.(mp3|m4a|ogg|wav)(\?.*)?$/i.test(link)) {
+      return `
+        <div class="media-player-box">
+          <div style="font-size:0.78rem;font-weight:600;color:var(--ink-secondary);margin-bottom:8px">🎧 Nghe trực tiếp</div>
+          <audio controls preload="none" src="${escapeHtml(link)}"></audio>
+        </div>
+      `;
+    }
+    return '';
+  }
+
+  function downloadQuoteCardImage(quoteText, sourceText) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+
+    // Warm paper background
+    ctx.fillStyle = '#FAF7F2';
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    // Subtle double editorial border
+    ctx.strokeStyle = '#E7E1D6';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(48, 48, 984, 984);
+    ctx.strokeStyle = '#C83228';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(460, 150);
+    ctx.lineTo(620, 150);
+    ctx.stroke();
+
+    // Big opening quote mark
+    ctx.fillStyle = '#C83228';
+    ctx.font = 'italic 700 120px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('“', 540, 290);
+
+    // Word wrap quote text
+    ctx.fillStyle = '#1C1917';
+    ctx.font = 'italic 500 42px Georgia, serif';
+    const maxW = 820;
+    const words = String(quoteText || '').split(/\s+/);
+    const lines = [];
+    let curr = '';
+    words.forEach((w) => {
+      const test = curr ? `${curr} ${w}` : w;
+      if (ctx.measureText(test).width > maxW) {
+        if (curr) lines.push(curr);
+        curr = w;
+      } else {
+        curr = test;
+      }
+    });
+    if (curr) lines.push(curr);
+
+    const lineH = 66;
+    const startY = Math.max(360, 540 - (lines.length * lineH) / 2);
+    lines.slice(0, 9).forEach((ln, idx) => {
+      ctx.fillText(ln, 540, startY + idx * lineH);
+    });
+
+    // Source attribution
+    ctx.fillStyle = '#6E685F';
+    ctx.font = '600 28px Inter, Arial, sans-serif';
+    ctx.fillText(`— ${sourceText || 'Tủ Sách Chung'}`, 540, Math.min(890, startY + lines.length * lineH + 64));
+
+    // Footer watermark
+    ctx.fillStyle = '#A0988D';
+    ctx.font = '500 22px Inter, Arial, sans-serif';
+    ctx.fillText('TỦ SÁCH CHUNG', 540, 975);
+
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `trich-dan-tu-sach-${todayISO()}.png`;
+    a.click();
+    showToast('Đã lưu ảnh thẻ trích dẫn về máy!');
+  }
+
+  function extractCountryCounts(books) {
+    const known = ['Việt Nam', 'Trung Quốc', 'Mỹ', 'Anh', 'Pháp', 'Nga', 'Brazil', 'Úc', 'Kyrgyzstan', 'Nhật Bản', 'Hàn Quốc', 'Đức', 'Ý', 'Tây Ban Nha', 'Ấn Độ'];
+    const map = {};
+    books.forEach((b) => {
+      const loc = String(b.location || '');
+      known.forEach((c) => {
+        if (loc.toLowerCase().includes(c.toLowerCase())) {
+          map[c] = (map[c] || 0) + 1;
+        }
+      });
+    });
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
   }
 
   // V7: Tính đồng thuận mua chung cho sách trong Kế hoạch mua (Wishlist)
@@ -451,16 +603,23 @@
     }
     emptyEl.classList.add('hidden');
     container.className = 'quote-journal-grid';
-    container.innerHTML = items.map((it) => `
+    container.innerHTML = items.map((it, idx) => `
       <article class="quote-journal-card" data-id="${escapeHtml(it.id)}">
         <blockquote>“${escapeHtml(it.quote)}”</blockquote>
         <div class="quote-journal-meta">
-          <span><strong>${escapeHtml(it.title)}</strong></span>
-          <span>${escapeHtml(it.author)}</span>
+          <span><strong>${escapeHtml(it.title)}</strong> · ${escapeHtml(it.author)}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-save-q="${idx}" title="Tải ảnh trích dẫn">🖼️</button>
         </div>
       </article>
     `).join('');
 
+    container.querySelectorAll('[data-save-q]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const it = items[Number(btn.dataset.saveQ)];
+        if (it) downloadQuoteCardImage(it.quote, `${it.title} — ${it.author}`);
+      });
+    });
     container.querySelectorAll('[data-id]').forEach((el) => {
       el.addEventListener('click', () => openDetailModal(el.dataset.id));
     });
@@ -618,9 +777,48 @@
     `).join('') || '<p style="font-size:0.86rem;color:var(--ink-muted)">Không có cuốn Kế hoạch mua nào ở mức ưu tiên Cao.</p>';
 
     const recentLogs = state.data.logs.slice(0, 10);
+    const countries = extractCountryCounts(books);
+    const currentYear = new Date().getFullYear();
 
     container.className = 'plan-board';
     container.innerHTML = `
+      <section class="wrapped-card" aria-label="Tổng kết năm đọc sách">
+        <div class="wrapped-head">
+          <h3>✨ Hành trình Đọc sách ${currentYear} (Year in Books)</h3>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSaveWrapped">🖼️ Lưu ảnh tổng kết</button>
+        </div>
+        <div class="wrapped-grid">
+          <div class="wrapped-stat">
+            <div class="wrapped-stat-num">${completed.length}</div>
+            <div class="wrapped-stat-lbl">Cuốn đã hoàn thành</div>
+          </div>
+          <div class="wrapped-stat">
+            <div class="wrapped-stat-num">${countries.length}</div>
+            <div class="wrapped-stat-lbl">Quốc gia đã đi qua</div>
+          </div>
+          <div class="wrapped-stat">
+            <div class="wrapped-stat-num">${sharedCount}</div>
+            <div class="wrapped-stat-lbl">Cuốn sách chung</div>
+          </div>
+          <div class="wrapped-stat">
+            <div class="wrapped-stat-num" style="font-size:1.05rem">${topAuthor ? escapeHtml(topAuthor[0]) : '—'}</div>
+            <div class="wrapped-stat-lbl">Tác giả gắn bó nhất</div>
+          </div>
+        </div>
+      </section>
+
+      ${countries.length ? `
+        <section class="plan-section">
+          <div class="plan-section-head">
+            <h3>🌍 Bản đồ Quốc gia qua trang sách (${countries.length} quốc gia)</h3>
+            <small style="color:var(--ink-muted)">Chạm vào tên nước để lọc sách</small>
+          </div>
+          <div class="country-chips">
+            ${countries.map(([c, cnt]) => `<button type="button" class="country-chip" data-country="${escapeHtml(c)}">${escapeHtml(c)} (${cnt})</button>`).join('')}
+          </div>
+        </section>
+      ` : ''}
+
       <section class="kpi-strip" aria-label="Tổng quan tủ sách">
         <article class="kpi-cell">
           <span class="kpi-label"><span class="status-dot dot-total"></span> Tổng tủ sách</span>
@@ -722,6 +920,21 @@
       ` : ''}
     `;
 
+    const btnWrapped = $('btnSaveWrapped');
+    if (btnWrapped) {
+      btnWrapped.addEventListener('click', () => {
+        const summary = `Hành trình ${currentYear}: ${completed.length} cuốn đã đọc qua ${countries.length} quốc gia, ${sharedCount} cuốn sách chung. Tác giả gắn bó nhất: ${topAuthor ? topAuthor[0] : 'nhiều tác giả'}.`;
+        downloadQuoteCardImage(summary, `Year in Books ${currentYear}`);
+      });
+    }
+    container.querySelectorAll('[data-country]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.search = btn.dataset.country;
+        $('searchInput').value = btn.dataset.country;
+        exitHomeView('all');
+        showToast(`Đang lọc sách quốc gia: ${btn.dataset.country}`);
+      });
+    });
     container.querySelectorAll('[data-id]').forEach((el) => {
       el.addEventListener('click', () => openDetailModal(el.dataset.id));
     });
@@ -1281,9 +1494,11 @@
           <h3 style="font-family:var(--font-display);font-size:1.3rem">${escapeHtml(book.title)}${book.volume ? ` — ${escapeHtml(book.volume)}` : ''}</h3>
           <p style="color:var(--ink-muted);margin-bottom:8px">Tác giả: <strong>${escapeHtml(book.author)}</strong> · Thể loại: <strong>${escapeHtml(book.genre)}</strong></p>
           <div>${renderStars(getBookAvgRating(book))}</div>
-          ${book.link ? `<p style="margin-top:8px"><a href="${escapeHtml(book.link)}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">🔗 Mở link Ebook / Nơi mua</a></p>` : ''}
+          ${book.link ? `<p style="margin-top:8px"><a href="${escapeHtml(book.link)}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">${book.format === 'Audiobook' ? '🎧 Nghe tiếp sách nói' : book.format === 'Ebook' ? '📱 Đọc ngay Ebook' : '🔗 Mở link sách / nơi mua'}</a></p>` : ''}
         </div>
       </div>
+
+      ${renderMediaPlayerHtml(book)}
 
       <div class="detail-meta-grid">
         <div><strong>Mã sách:</strong> ${escapeHtml(book.id)}</div>
@@ -1328,6 +1543,9 @@
             <button type="button" class="btn btn-secondary btn-sm" data-step="25">+25%</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnSaveQuickProgress">Lưu tiến độ</button>
           </div>
+          <div class="bookmark-row">
+            <input type="text" id="quickBookmarkInput" value="${escapeHtml(mySt.bookmark || '')}" placeholder="${book.format === 'Audiobook' ? 'Mốc nghe: VD Chương 3 · 42:15' : 'Mốc đọc: VD Trang 120/300 hoặc Chương 5'}" />
+          </div>
         </div>`;
       })() : ''}
 
@@ -1366,6 +1584,7 @@
             </div>
             <form id="discussionForm" class="disc-form">
               <input type="text" id="discInput" required placeholder="Nhắn thảo luận với tư cách ${escapeHtml(activeUser)}..." />
+              <button type="button" class="btn btn-secondary btn-mic" id="btnVoiceDisc" title="Nói tiếng Việt để nhập">🎙️</button>
               <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
             </form>
           </div>
@@ -1411,7 +1630,10 @@
               ${(RECOMMEND_OPTIONS || []).map((opt) => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('')}
             </select>
           </div>
-          <input type="text" id="logNote" required placeholder="Điểm đắt giá nhất của cuốn sách (1–2 câu)..." style="width:100%;padding:7px 10px;border:2px solid #1F1F1F;border-radius:8px;font-family:inherit" />
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" id="logNote" required placeholder="Điểm đắt giá nhất của cuốn sách (1–2 câu)..." style="flex:1;padding:7px 10px;border:1px solid var(--line-strong);border-radius:8px;font-family:inherit" />
+            <button type="button" class="btn btn-secondary btn-mic" id="btnVoiceReview" title="Nói tiếng Việt để ghi cảm nhận">🎙️</button>
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <input type="text" id="logQuote" placeholder="1 câu trích dẫn hay (tùy chọn, sẽ lưu vào thẻ sách nếu trống)..." style="flex:1;min-width:200px;padding:7px 10px;border:2px solid #1F1F1F;border-radius:8px;font-family:inherit" />
             <button type="submit" class="btn btn-primary btn-sm">Gửi cảm nhận</button>
@@ -1468,6 +1690,8 @@
       });
       $('btnSaveQuickProgress').addEventListener('click', async () => {
         const nextPct = Number(slider.value) || 0;
+        const bmVal = ($('quickBookmarkInput') ? $('quickBookmarkInput').value.trim() : '');
+        const bmTag = bmVal ? ` [MARK:${bmVal}]` : '';
         try {
           await API.addLog(settings, state.data, {
             logId: generateId('LG'),
@@ -1475,7 +1699,7 @@
             member: activeUser,
             action: nextPct >= 100 ? 'Hoàn thành' : 'Cập nhật tiến độ',
             rating: 0,
-            note: nextPct >= 100 ? `${activeUser} đã đọc xong 100% [PCT:100].` : `${activeUser} đang đọc tới ${nextPct}% [PCT:${nextPct}].`,
+            note: (nextPct >= 100 ? `${activeUser} đã đọc xong 100% [PCT:100]` : `${activeUser} đang đọc tới ${nextPct}% [PCT:${nextPct}]`) + bmTag,
             date: todayISO()
           });
           // Chỉ cập nhật book.currentHolder/updatedAt nhẹ nhàng, không đè trạng thái của người kia
@@ -1500,6 +1724,9 @@
         openDetailModal(book.id);
       });
     }
+
+    attachVoiceToInput($('btnVoiceDisc'), $('discInput'));
+    attachVoiceToInput($('btnVoiceReview'), $('logNote'));
 
     const discForm = $('discussionForm');
     if (discForm) {
@@ -2193,6 +2420,23 @@
     homeQuoteIdx += 1;
     renderHomeQuote();
   });
+  $('btnHomeSaveQuote').addEventListener('click', () => {
+    const q = $('homeQuoteText').textContent.replace(/^[“"]|[”"]$/g, '');
+    const s = $('homeQuoteSource').textContent.replace(/^—\s*/, '');
+    downloadQuoteCardImage(q, s);
+  });
+  $('btnToggleFontSize').addEventListener('click', () => {
+    settings.largeText = !settings.largeText;
+    API.saveSettings(settings);
+    applyComfortSettings();
+    showToast(settings.largeText ? 'Đã bật Chế độ Chữ lớn (A+)' : 'Đã về cỡ chữ tiêu chuẩn');
+  });
+  $('btnToggleNight').addEventListener('click', () => {
+    settings.nightMode = !settings.nightMode;
+    API.saveSettings(settings);
+    applyComfortSettings();
+    showToast(settings.nightMode ? 'Đã bật Nền đọc buổi tối dịu mắt' : 'Đã về nền giấy sáng');
+  });
   $('btnHomeOpenBook').addEventListener('click', () => {
     if (!homeCurrentBookId) return;
     exitHomeView(null);
@@ -2322,6 +2566,7 @@
   $('btnLockApp').addEventListener('click', lockAndSignOut);
 
   // Boot (kiểm tra Magic Invite Link & yêu cầu xác thực PIN)
+  applyComfortSettings();
   mountSnoopyDecor();
   const invitedConfig = API.parseInviteFromHash();
   if (invitedConfig && invitedConfig.apiUrl) {

@@ -2223,3 +2223,206 @@ body {
   min-height: 44px;
   padding: 9px 20px;
 }
+
+/* ==========================================================
+   V9: COMFORT MODE (A+ / NIGHT PAPER), AUDIO/EBOOK, VOICE & WRAPPED
+   ========================================================== */
+
+.btn-comfort {
+  font-weight: 700;
+  min-width: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+}
+
+.btn-comfort.active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+/* Chế độ Chữ lớn cho Mẹ dễ đọc (A+) */
+html.large-text {
+  font-size: 18.5px;
+}
+
+/* Chế độ Nền đọc buổi tối dịu mắt (Night Paper) */
+body.night-paper {
+  --bg: #1B1917;
+  --surface: #262320;
+  --surface-warm: #302C28;
+  --ink: #EDE6D9;
+  --ink-secondary: #B8B0A3;
+  --ink-muted: #8C857A;
+  --line: #3A3530;
+  --line-strong: #4F4840;
+  --accent: #E25B52;
+  --accent-hover: #C9463D;
+  --accent-soft: #3B2523;
+  --gold: #E5B43B;
+  --gold-soft: #38301D;
+  --sage: #69B38D;
+  --sage-soft: #1E3328;
+  --indigo: #9BA0E0;
+  --indigo-soft: #26273B;
+}
+
+body.night-paper .site-header {
+  background: rgba(27, 25, 23, 0.9);
+}
+
+body.night-paper .mobile-bottom-nav {
+  background: rgba(38, 35, 32, 0.96);
+}
+
+body.night-paper .book-card-footer {
+  background: #221F1C;
+}
+
+body.night-paper .hero-art-wrap img,
+body.night-paper .home-art,
+body.night-paper .empty-ink-art,
+body.night-paper .footer-heart-art,
+body.night-paper .cover-ink-art,
+body.night-paper .lock-art {
+  mix-blend-mode: normal;
+  filter: invert(0.88) hue-rotate(180deg) contrast(1.05);
+  border-radius: 12px;
+}
+
+/* Voice-to-Text Mic Button */
+.btn-mic {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 1rem;
+}
+
+.btn-mic.listening {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-color: var(--accent);
+  animation: pulseMic 1.1s infinite;
+}
+
+@keyframes pulseMic {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+/* Embedded Audio / YouTube Player for Audiobook */
+.media-player-box {
+  margin: 12px 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.media-player-box iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: var(--radius-sm);
+  display: block;
+}
+
+.media-player-box audio {
+  width: 100%;
+  display: block;
+}
+
+.bookmark-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.bookmark-row input {
+  flex: 1;
+  min-width: 180px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Year in Books Wrapped Card */
+.wrapped-card {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-warm) 100%);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wrapped-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wrapped-head h3 {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.wrapped-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.wrapped-stat {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.wrapped-stat-num {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.wrapped-stat-lbl {
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+}
+
+/* World Book Map Chips */
+.country-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.country-chip {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.country-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
