@@ -197,69 +197,173 @@
     return '';
   }
 
-  function downloadQuoteCardImage(quoteText, sourceText) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1080;
-    const ctx = canvas.getContext('2d');
+  function loadCanvasImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
 
-    // Warm paper background
-    ctx.fillStyle = '#FAF7F2';
-    ctx.fillRect(0, 0, 1080, 1080);
-
-    // Subtle double editorial border
-    ctx.strokeStyle = '#E7E1D6';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(48, 48, 984, 984);
-    ctx.strokeStyle = '#C83228';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(460, 150);
-    ctx.lineTo(620, 150);
-    ctx.stroke();
-
-    // Big opening quote mark
-    ctx.fillStyle = '#C83228';
-    ctx.font = 'italic 700 120px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('“', 540, 290);
-
-    // Word wrap quote text
-    ctx.fillStyle = '#1C1917';
-    ctx.font = 'italic 500 42px Georgia, serif';
-    const maxW = 820;
-    const words = String(quoteText || '').split(/\s+/);
-    const lines = [];
-    let curr = '';
-    words.forEach((w) => {
-      const test = curr ? `${curr} ${w}` : w;
-      if (ctx.measureText(test).width > maxW) {
-        if (curr) lines.push(curr);
-        curr = w;
-      } else {
-        curr = test;
+  async function downloadQuoteCardImage(quoteText, sourceText) {
+    // Ensure Vietnamese-capable web fonts (Lora & Inter) are loaded before drawing on Canvas
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.all([
+          document.fonts.load('italic 500 42px "Lora"'),
+          document.fonts.load('italic 700 96px "Lora"'),
+          document.fonts.load('600 28px "Inter"'),
+          document.fonts.load('500 22px "Inter"'),
+          document.fonts.ready,
+        ]);
       }
-    });
-    if (curr) lines.push(curr);
+    } catch (_) {
+      // Fallback to system Vietnamese-safe fonts
+    }
 
-    const lineH = 66;
-    const startY = Math.max(360, 540 - (lines.length * lineH) / 2);
-    lines.slice(0, 9).forEach((ln, idx) => {
-      ctx.fillText(ln, 540, startY + idx * lineH);
-    });
+    const [artImg, badgeImg] = await Promise.all([
+      loadCanvasImage('assets/snoopy-flower.jpg'),
+      loadCanvasImage('assets/snoopy-smile.jpg'),
+    ]);
 
-    // Source attribution
-    ctx.fillStyle = '#6E685F';
-    ctx.font = '600 28px Inter, Arial, sans-serif';
-    ctx.fillText(`— ${sourceText || 'Tủ Sách Chung'}`, 540, Math.min(890, startY + lines.length * lineH + 64));
+    const cleanQuote = String(quoteText || '').normalize('NFC').trim();
+    const cleanSource = String(sourceText || 'Tủ Sách Chung').normalize('NFC').trim();
 
-    // Footer watermark
-    ctx.fillStyle = '#A0988D';
-    ctx.font = '500 22px Inter, Arial, sans-serif';
-    ctx.fillText('TỦ SÁCH CHUNG', 540, 975);
+    const drawCard = (includeImages) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1080;
+      const ctx = canvas.getContext('2d');
+
+      // Warm paper background
+      ctx.fillStyle = '#FAF7F2';
+      ctx.fillRect(0, 0, 1080, 1080);
+
+      // Subtle editorial border
+      ctx.strokeStyle = '#E7E1D6';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(48, 48, 984, 984);
+
+      // Top Snoopy ink illustration blended seamlessly onto warm paper
+      let contentTopY = 160;
+      if (includeImages && artImg && artImg.naturalWidth > 0) {
+        const targetH = 195;
+        const targetW = Math.min(340, (artImg.naturalWidth / artImg.naturalHeight) * targetH);
+        const drawH = (artImg.naturalHeight / artImg.naturalWidth) * targetW;
+        const drawX = (1080 - targetW) / 2;
+        const drawY = 86;
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.drawImage(artImg, drawX, drawY, targetW, drawH);
+        ctx.restore();
+        contentTopY = drawY + drawH + 22;
+      }
+
+      // Crimson accent rule
+      ctx.strokeStyle = '#C83228';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(490, contentTopY);
+      ctx.lineTo(590, contentTopY);
+      ctx.stroke();
+
+      // Opening quote mark (Lora Vietnamese serif)
+      ctx.fillStyle = '#C83228';
+      ctx.font = 'italic 700 84px "Lora", "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('“', 540, contentTopY + 78);
+
+      // Word wrap quote text with Vietnamese-safe Lora serif (auto-scale for long quotes)
+      const isLong = cleanQuote.length > 150;
+      const fontSize = isLong ? 35 : 42;
+      const lineH = isLong ? 56 : 64;
+      ctx.fillStyle = '#1C1917';
+      ctx.font = `italic 500 ${fontSize}px "Lora", "Times New Roman", serif`;
+
+      const maxW = 820;
+      const words = cleanQuote.split(/\s+/).filter(Boolean);
+      const lines = [];
+      let curr = '';
+      words.forEach((w) => {
+        const test = curr ? `${curr} ${w}` : w;
+        if (ctx.measureText(test).width > maxW) {
+          if (curr) lines.push(curr);
+          curr = w;
+        } else {
+          curr = test;
+        }
+      });
+      if (curr) lines.push(curr);
+
+      const visibleLines = lines.slice(0, 8);
+      const quoteBlockH = visibleLines.length * lineH;
+      const zoneTop = contentTopY + 115;
+      const zoneBottom = 835;
+      const startY = Math.max(zoneTop + fontSize, zoneTop + (zoneBottom - zoneTop - quoteBlockH) / 2 + fontSize * 0.75);
+
+      visibleLines.forEach((ln, idx) => {
+        ctx.fillText(ln, 540, startY + idx * lineH);
+      });
+
+      // Source attribution (wrapped if needed)
+      ctx.fillStyle = '#6E685F';
+      ctx.font = '600 26px "Inter", "Segoe UI", system-ui, sans-serif';
+      const srcY = Math.min(878, startY + (visibleLines.length - 1) * lineH + 74);
+      const srcText = `— ${cleanSource}`;
+      ctx.fillText(srcText, 540, srcY, 840);
+
+      // Footer watermark with circular Snoopy avatar badge
+      const footerY = 964;
+      const label = 'TỦ SÁCH CHUNG';
+      ctx.font = '600 21px "Inter", "Segoe UI", system-ui, sans-serif';
+      const labelW = ctx.measureText(label).width;
+
+      if (includeImages && badgeImg && badgeImg.naturalWidth > 0) {
+        const r = 19;
+        const gap = 12;
+        const totalW = r * 2 + gap + labelW;
+        const startX = (1080 - totalW) / 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(startX + r, footerY - 7, r, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(badgeImg, startX, footerY - 7 - r, r * 2, r * 2);
+        ctx.restore();
+
+        ctx.strokeStyle = '#E7E1D6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(startX + r, footerY - 7, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#8A8177';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, startX + r * 2 + gap, footerY);
+      } else {
+        ctx.fillStyle = '#8A8177';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 540, footerY);
+      }
+
+      return canvas;
+    };
+
+    let dataUrl = '';
+    try {
+      const canvas = drawCard(true);
+      dataUrl = canvas.toDataURL('image/png');
+    } catch (_) {
+      const fallbackCanvas = drawCard(false);
+      dataUrl = fallbackCanvas.toDataURL('image/png');
+    }
 
     const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
+    a.href = dataUrl;
     a.download = `trich-dan-tu-sach-${todayISO()}.png`;
     a.click();
     showToast('Đã lưu ảnh thẻ trích dẫn về máy!');
