@@ -187,8 +187,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 68px;
-  padding: 10px 0;
+  min-height: 76px;
+  padding: 9px 0;
   flex-wrap: wrap;
 }
 
@@ -2072,12 +2072,19 @@ body {
 }
 
 .brand-home-icon .mascot-avatar {
-  width: 46px;
-  height: 46px;
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--line-strong);
+  box-shadow: 0 3px 10px rgba(28, 25, 23, 0.1);
 }
 
 .brand-home-icon:hover {
-  transform: scale(1.06);
+  transform: scale(1.05);
+}
+
+.brand-home-icon:hover .mascot-avatar {
+  border-color: var(--accent);
+  box-shadow: 0 5px 14px rgba(200, 50, 40, 0.16);
 }
 
 .brand-home-icon:active {
@@ -2086,12 +2093,22 @@ body {
 
 .avatar-sync-dot {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 11px;
-  height: 11px;
+  right: 3px;
+  bottom: 3px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  border: 2px solid var(--bg);
+  border: 2.5px solid var(--bg);
+}
+
+@media (max-width: 640px) {
+  .header-inner {
+    min-height: 66px;
+  }
+  .brand-home-icon .mascot-avatar {
+    width: 50px;
+    height: 50px;
+  }
 }
 
 .sr-only {
