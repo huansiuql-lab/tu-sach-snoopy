@@ -410,14 +410,20 @@
   function populateDropdowns() {
     const members = state.data.members || ['Thành viên 1', 'Thành viên 2'];
 
-    // Active user switcher
+    // Active user switcher (nằm gọn trong Cài đặt) + nhãn cố định trên thanh tiêu đề
     const activeSel = $('activeUserSelect');
-    activeSel.innerHTML = members.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-    if (!members.includes(settings.activeUser)) {
-      settings.activeUser = members[0] || 'Thành viên 1';
-      API.saveSettings(settings);
+    if (activeSel) {
+      activeSel.innerHTML = members.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      if (!members.includes(settings.activeUser)) {
+        settings.activeUser = members[0] || 'Thành viên 1';
+        API.saveSettings(settings);
+      }
+      activeSel.value = settings.activeUser;
     }
-    activeSel.value = settings.activeUser;
+    const badge = $('activeUserBadge');
+    if (badge) {
+      badge.textContent = settings.activeUser || 'Thành viên';
+    }
 
     // Filter Member
     const fm = $('filterMember');
@@ -2278,7 +2284,8 @@
   $('activeUserSelect').addEventListener('change', (e) => {
     settings.activeUser = e.target.value;
     API.saveSettings(settings);
-    showToast('Đang thao tác với tên: ' + settings.activeUser);
+    renderAll();
+    showToast('Đã cố định thiết bị này với tên: ' + settings.activeUser);
   });
 
   $('statusTabs').querySelectorAll('.tab-btn').forEach((btn) => {

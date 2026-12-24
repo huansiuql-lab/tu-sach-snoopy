@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=14" />
 </head>
 <body>
   <!-- Member Lock Screen (2-Layer PIN Verification via Google Apps Script) -->
@@ -56,10 +56,7 @@
       </button>
 
       <div class="header-actions">
-        <div class="user-switcher" title="Người đang thao tác">
-          <label for="activeUserSelect">Đang xem:</label>
-          <select id="activeUserSelect"></select>
-        </div>
+        <span class="user-badge-fixed" id="activeUserBadge" title="Danh tính cố định trên thiết bị này (đổi trong Cài đặt nếu cần)"></span>
         <button type="button" class="btn btn-ghost btn-comfort" id="btnToggleFontSize" title="Tăng/giảm cỡ chữ cho dễ đọc">A+</button>
         <button type="button" class="btn btn-ghost btn-comfort" id="btnToggleNight" title="Chế độ nền đọc buổi tối dịu mắt">☾</button>
         <button class="btn btn-ghost" id="btnSyncNow" title="Đồng bộ dữ liệu với Google Sheets"><span class="ui-ico" data-ui-ico="sync"></span> Đồng bộ</button>
@@ -374,7 +371,11 @@
         </div>
 
         <div class="settings-section">
-          <h3>2. Thành viên tủ sách (Mặc định 2 người, dễ mở rộng)</h3>
+          <h3>3. Danh tính thiết bị &amp; Thành viên tủ sách</h3>
+          <div class="form-group">
+            <label for="activeUserSelect">Thiết bị này đang thao tác với tên (cố định trên thanh tiêu đề để tránh bấm nhầm)</label>
+            <select id="activeUserSelect"></select>
+          </div>
           <div id="membersList" class="member-chips"></div>
           <div class="inline-add">
             <input type="text" id="newMemberName" placeholder="Tên thành viên mới..." />
@@ -504,9 +505,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="js/snoopy-icons.js?v=13"></script>
-  <script src="js/config.js?v=13"></script>
-  <script src="js/api.js?v=13"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/snoopy-icons.js?v=14"></script>
+  <script src="js/config.js?v=14"></script>
+  <script src="js/api.js?v=14"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 </html>
