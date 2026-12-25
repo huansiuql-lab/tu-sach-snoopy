@@ -41,12 +41,52 @@
       .replace(/"/g, '&quot;');
   }
 
-  function showToast(msg) {
+  function showToast(msg, shareText) {
     const el = $('toast');
-    el.textContent = msg;
+    el.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    el.appendChild(span);
+
+    if (shareText) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-share-btn';
+      btn.textContent = '📤 Báo Zalo';
+      btn.addEventListener('click', () => {
+        el.classList.add('hidden');
+        shareNotifyZalo(shareText);
+      });
+      el.appendChild(btn);
+    }
+
     el.classList.remove('hidden');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    showToast._t = setTimeout(() => el.classList.add('hidden'), shareText ? 6500 : 2800);
+  }
+
+  async function shareNotifyZalo(summaryText) {
+    const appUrl = window.location.origin + window.location.pathname;
+    const fullText = `📚 Tủ Sách Chung\n${summaryText}\n👉 Mở xem tại: ${appUrl}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Tủ Sách Chung — Thông báo mới',
+          text: fullText,
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(fullText);
+      showToast('Đã chép lời nhắn! Mở Zalo dán gửi cho người kia nhé.');
+    } catch (_) {
+      window.prompt('Sao chép tin nhắn gửi qua Zalo:', fullText);
+    }
   }
 
   function generateId(prefix) {
@@ -1070,7 +1110,10 @@
         date: todayISO()
       });
       renderAll();
-      showToast(`${me} đã tán thành đưa "${book.title}" vào Tủ sách chung!`);
+      showToast(
+        `${me} đã tán thành đưa "${book.title}" vào Tủ sách chung!`,
+        `${me} vừa tán thành mua chung cuốn "${book.title}". Vào xem Kế hoạch mua nhé!`
+      );
     } catch (err) {
       showToast('Lỗi đồng bộ: ' + err.message);
     }
@@ -1147,6 +1190,7 @@
           ${!c.myApproved ? `<button type="button" class="btn btn-yellow btn-sm" data-vote-id="${escapeHtml(book.id)}">👍 Tán thành mua chung</button>` : ''}
           ${groupType === 'agreed' ? `<button type="button" class="btn btn-primary btn-sm" data-buy-id="${escapeHtml(book.id)}">✅ Đã mua → Nhập tủ</button>` : ''}
           <button type="button" class="btn btn-secondary btn-sm" data-open-id="${escapeHtml(book.id)}">💬 Thảo luận</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-share-id="${escapeHtml(book.id)}" title="Nhắn báo qua Zalo">📤 Báo Zalo</button>
         </div>
       </div>
     `;
@@ -1192,6 +1236,14 @@
     });
     container.querySelectorAll('[data-buy-id]').forEach((el) => {
       el.addEventListener('click', () => markWishlistPurchased(el.dataset.buyId));
+    });
+    container.querySelectorAll('[data-share-id]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const b = state.data.books.find((x) => x.id === el.dataset.shareId);
+        if (!b) return;
+        const me = settings.activeUser || 'Thành viên';
+        shareNotifyZalo(`${me} đang xem cuốn "${b.title}" (${formatVND(b.price)}) trong Kế hoạch mua. Vào xem và chốt cùng nhé!`);
+      });
     });
   }
 
@@ -1415,6 +1467,195 @@
     });
   }
 
+  // V10: Trung tâm thông báo hoạt động mới từ thành viên khác (Lớp 1)
+  const NOTIF_SEEN_KEY = 'snoopy_bookshelf_notif_seen_v1';
+
+  function loadNotifSeenMap() {
+    try {
+      return JSON.parse(localStorage.getItem(NOTIF_SEEN_KEY) || '{}') || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveNotifSeenMap(map) {
+    try {
+      localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function getUserNotifKey() {
+    return stripHonorific(settings.activeUser || 'default') || 'default';
+  }
+
+  function getNotifSeenSet() {
+    const map = loadNotifSeenMap();
+    const entry = map[getUserNotifKey()];
+    return new Set(Array.isArray(entry) ? entry : []);
+  }
+
+  function markNotifUidsSeen(uids) {
+    const map = loadNotifSeenMap();
+    const key = getUserNotifKey();
+    const set = new Set(Array.isArray(map[key]) ? map[key] : []);
+    uids.forEach((id) => set.add(id));
+    map[key] = Array.from(set).slice(-300);
+    saveNotifSeenMap(map);
+  }
+
+  function getNotifIcon(action) {
+    if (action === 'Thảo luận') return '💬';
+    if (action === 'Tán thành mua chung') return '👍';
+    if (action === 'Đề xuất mua sách' || action === 'Chờ duyệt mua chung') return '🛒';
+    if (action === 'Gợi ý đọc') return '💌';
+    if (action === 'Đã mua sách') return '✅';
+    if (action === 'Hoàn thành') return '🎉';
+    if (action === 'Đánh giá') return '⭐';
+    if (action === 'Mượn sách' || action === 'Trả sách') return '🤝';
+    return '📖';
+  }
+
+  function getNotificationItems() {
+    const me = settings.activeUser || '';
+    const booksById = {};
+    (state.data.books || []).forEach((b) => { booksById[b.id] = b; });
+
+    const seenSet = getNotifSeenSet();
+    const items = [];
+    const wishLoggedBookIds = new Set();
+
+    // 1. All logs created by OTHER members
+    (state.data.logs || []).forEach((l) => {
+      if (!l.member || memberMatches(l.member, me)) return;
+      const book = booksById[l.bookId];
+      if (!book) return;
+      if (l.action === 'Đề xuất mua sách' || l.action === 'Tán thành mua chung') {
+        wishLoggedBookIds.add(l.bookId);
+      }
+      const uid = `LOG:${l.logId || `${l.bookId}_${l.date}_${l.action}`}`;
+      const cleanNote = String(l.note || '').replace(/\[PCT:\d+\]/g, '').replace(/\[MARK:[^\]]+\]/g, '').trim();
+      items.push({
+        uid,
+        bookId: l.bookId,
+        bookTitle: book.title,
+        isWishlist: book.status === 'wishlist',
+        member: l.member,
+        action: l.action || 'Cập nhật',
+        note: cleanNote,
+        date: l.date || book.updatedAt || '',
+        icon: getNotifIcon(l.action),
+        unread: !seenSet.has(uid),
+      });
+    });
+
+    // 2. Pending wishlist items from other member / shared plan awaiting current user's consensus
+    (state.data.books || []).forEach((b) => {
+      if (b.status !== 'wishlist') return;
+      const c = getWishlistConsensus(b);
+      if (c.myApproved) return;
+      if (!c.isSharedPlan && memberMatches(b.owner, me)) return;
+      if (wishLoggedBookIds.has(b.id)) return;
+      const uid = `WISH:${b.id}`;
+      items.push({
+        uid,
+        bookId: b.id,
+        bookTitle: b.title,
+        isWishlist: true,
+        member: b.owner === 'Chung' ? 'Kế hoạch chung' : (b.owner || 'Thành viên khác'),
+        action: 'Chờ duyệt mua chung',
+        note: `Đang trong Kế hoạch mua (${formatVND(b.price)}). Bấm vào để xem hoặc tán thành mua chung.`,
+        date: b.updatedAt || '',
+        icon: '🛒',
+        unread: !seenSet.has(uid),
+      });
+    });
+
+    // Sort newest first (unread prioritized gently within same date)
+    items.sort((a, b) => {
+      const cmp = String(b.date || '').localeCompare(String(a.date || ''));
+      if (cmp !== 0) return cmp;
+      return (b.unread ? 1 : 0) - (a.unread ? 1 : 0);
+    });
+
+    return items.slice(0, 40);
+  }
+
+  function renderNotifications() {
+    const items = getNotificationItems();
+    const unreadCount = items.filter((i) => i.unread).length;
+
+    const badge = $('notifBadge');
+    if (badge) {
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // Highlight Kế hoạch mua tab if there's any unread wishlist activity or pending approval
+    const me = settings.activeUser || '';
+    const hasPendingWish = (state.data.books || []).some((b) => {
+      if (b.status !== 'wishlist') return false;
+      const c = getWishlistConsensus(b);
+      return !c.myApproved && (c.isSharedPlan || !memberMatches(b.owner, me));
+    });
+    const hasUnreadWish = items.some((i) => i.unread && i.isWishlist);
+    const showWishDot = hasPendingWish || hasUnreadWish;
+    const tabDot = $('wishlistTabDot');
+    const mobDot = $('mobWishlistDot');
+    if (tabDot) tabDot.classList.toggle('hidden', !showWishDot);
+    if (mobDot) mobDot.classList.toggle('hidden', !showWishDot);
+
+    const listEl = $('notifList');
+    const subEl = $('notifSubtitle');
+    if (!listEl) return;
+
+    if (subEl) {
+      subEl.textContent = unreadCount > 0
+        ? `Bạn có ${unreadCount} hoạt động chưa xem`
+        : 'Bạn đã xem hết mọi hoạt động gần đây';
+    }
+
+    if (!items.length) {
+      listEl.innerHTML = '<div class="notif-empty">Chưa có hoạt động mới nào từ thành viên khác. Khi có thảo luận hoặc sách mới trong Kế hoạch mua, thông báo sẽ hiện tại đây.</div>';
+      return;
+    }
+
+    listEl.innerHTML = items.map((it) => `
+      <button type="button" class="notif-item ${it.unread ? 'unread' : ''}" data-notif-uid="${escapeHtml(it.uid)}" data-notif-book="${escapeHtml(it.bookId)}" data-notif-wish="${it.isWishlist ? '1' : '0'}">
+        <span class="notif-item-icon">${it.icon}</span>
+        <span class="notif-item-body">
+          <div class="notif-item-title"><strong>${escapeHtml(it.member)}</strong> · ${escapeHtml(it.action)} — <strong>${escapeHtml(it.bookTitle)}</strong></div>
+          ${it.note ? `<div class="notif-item-note">“${escapeHtml(it.note)}”</div>` : ''}
+          <div class="notif-item-meta">
+            <span>${escapeHtml(it.date || 'Gần đây')}</span>
+            ${it.unread ? '<span class="notif-unread-pill">● Mới</span>' : ''}
+          </div>
+        </span>
+      </button>
+    `).join('');
+
+    listEl.querySelectorAll('.notif-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        markNotifUidsSeen([btn.dataset.notifUid]);
+        closeModal('notifModal');
+        if ($('homeView') && !$('homeView').classList.contains('hidden')) {
+          $('homeView').classList.add('hidden');
+          $('shelfView').classList.remove('hidden');
+        }
+        if (btn.dataset.notifWish === '1') {
+          state.status = 'wishlist';
+          document.querySelectorAll('.tab-btn').forEach((t) => t.classList.toggle('active', t.dataset.status === 'wishlist'));
+          document.querySelectorAll('.mob-nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.mobNav === 'wishlist'));
+        }
+        renderAll();
+        openDetailModal(btn.dataset.notifBook);
+      });
+    });
+  }
+
   function renderAll() {
     populateDropdowns();
     renderHeroQuickMembers();
@@ -1422,6 +1663,7 @@
     renderDailyQuote();
     renderKPIs();
     renderBooks();
+    renderNotifications();
   }
 
   // Modal Open / Close
@@ -1559,9 +1801,29 @@
 
     try {
       await API.upsertBook(settings, state.data, book);
+      if (!existingId && status === 'wishlist') {
+        const me = settings.activeUser || book.owner || 'Thành viên';
+        await API.addLog(settings, state.data, {
+          logId: generateId('LG'),
+          bookId: book.id,
+          member: me,
+          action: 'Đề xuất mua sách',
+          rating: 0,
+          note: `Thêm vào Kế hoạch mua (${formatVND(book.price)}).`,
+          date: todayISO()
+        });
+      }
       closeModal('bookModal');
       renderAll();
-      showToast(existingId ? 'Đã cập nhật thông tin sách!' : 'Đã thêm sách mới lên kệ Snoopy!');
+      if (!existingId && status === 'wishlist') {
+        const me = settings.activeUser || 'Thành viên';
+        showToast(
+          'Đã thêm vào Kế hoạch mua!',
+          `${me} vừa thêm cuốn "${book.title}" (${formatVND(book.price)}) vào Kế hoạch mua. Vào xem để thảo luận nhé!`
+        );
+      } else {
+        showToast(existingId ? 'Đã cập nhật thông tin sách!' : 'Đã thêm sách mới lên kệ Snoopy!');
+      }
     } catch (err) {
       showToast('Lỗi đồng bộ: ' + err.message);
     }
@@ -1678,6 +1940,7 @@
         ${borrowed ? `
           <button class="btn btn-secondary btn-sm" id="btnReturnBook">↩️ Trả sách về cho ${escapeHtml(book.owner)}</button>
         ` : ''}
+        <button class="btn btn-ghost btn-sm" id="btnDetailShareZalo" title="Gửi nhanh thông tin sách này sang Zalo">📤 Báo qua Zalo</button>
       </div>
 
       ${(() => {
@@ -1758,6 +2021,16 @@
       openBookModal(book);
     });
 
+    const btnDetailShare = $('btnDetailShareZalo');
+    if (btnDetailShare) {
+      btnDetailShare.addEventListener('click', () => {
+        const label = book.status === 'wishlist'
+          ? `${activeUser} nhắc xem cuốn "${book.title}" trong Kế hoạch mua (${formatVND(book.price)}).`
+          : `${activeUser} chia sẻ cuốn "${book.title}" (${book.author}) trong Tủ Sách Chung.`;
+        shareNotifyZalo(label);
+      });
+    }
+
     const btnRec = $('btnRecommendBook');
     if (btnRec) {
       btnRec.addEventListener('click', async () => {
@@ -1777,7 +2050,10 @@
           });
           renderAll();
           openDetailModal(book.id);
-          showToast(`Đã gửi gợi ý đọc sách tới ${targetLabel}!`);
+          showToast(
+            `Đã gửi gợi ý đọc sách tới ${targetLabel}!`,
+            `${activeUser} vừa gợi ý đọc cuốn "${book.title}": "${msg.trim() || 'Cuốn này hay lắm!'}"`
+          );
         } catch (err) {
           showToast('Lỗi gửi gợi ý: ' + err.message);
         }
@@ -1856,7 +2132,10 @@
           });
           renderAll();
           openDetailModal(book.id);
-          showToast('Đã gửi bình luận thảo luận!');
+          showToast(
+            'Đã gửi bình luận thảo luận!',
+            `${activeUser} vừa bình luận trong cuốn "${book.title}": "${txt}"`
+          );
         } catch (err) {
           showToast('Lỗi gửi thảo luận: ' + err.message);
         }
@@ -2675,6 +2954,22 @@
   });
 
   $('btnLockApp').addEventListener('click', lockAndSignOut);
+
+  if ($('btnOpenNotif')) {
+    $('btnOpenNotif').addEventListener('click', () => {
+      renderNotifications();
+      openModal('notifModal');
+    });
+  }
+
+  if ($('btnMarkAllNotifRead')) {
+    $('btnMarkAllNotifRead').addEventListener('click', () => {
+      const items = getNotificationItems();
+      markNotifUidsSeen(items.map((i) => i.uid));
+      renderNotifications();
+      showToast('Đã đánh dấu đã xem tất cả thông báo.');
+    });
+  }
 
   // Boot (kiểm tra Magic Invite Link & yêu cầu xác thực PIN)
   applyComfortSettings();

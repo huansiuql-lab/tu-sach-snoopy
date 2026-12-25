@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=15" />
+  <link rel="stylesheet" href="css/style.css?v=16" />
 </head>
 <body>
   <!-- Member Lock Screen (2-Layer PIN Verification via Google Apps Script) -->
@@ -57,6 +57,10 @@
 
       <div class="header-actions">
         <span class="user-badge-fixed" id="activeUserBadge" title="Danh tính cố định trên thiết bị này (đổi trong Cài đặt nếu cần)"></span>
+        <button type="button" class="btn btn-ghost btn-notif" id="btnOpenNotif" title="Thông báo hoạt động mới từ thành viên khác" aria-label="Thông báo">
+          <span class="notif-bell">🔔</span>
+          <span class="notif-badge hidden" id="notifBadge">0</span>
+        </button>
         <button type="button" class="btn btn-ghost btn-comfort" id="btnToggleFontSize" title="Tăng/giảm cỡ chữ cho dễ đọc">A+</button>
         <button type="button" class="btn btn-ghost btn-comfort" id="btnToggleNight" title="Chế độ nền đọc buổi tối dịu mắt">☾</button>
         <button class="btn btn-ghost" id="btnSyncNow" title="Đồng bộ dữ liệu với Google Sheets"><span class="ui-ico" data-ui-ico="sync"></span> Đồng bộ</button>
@@ -125,7 +129,7 @@
         <button class="tab-btn active" data-status="all" role="tab"><span class="ui-ico" data-ui-ico="library"></span> Tất cả</button>
         <button class="tab-btn" data-status="reading" role="tab"><span class="ui-ico" data-ui-ico="bookOpen"></span> Tình hình đọc</button>
         <button class="tab-btn" data-status="completed" role="tab"><span class="ui-ico" data-ui-ico="checkCircle"></span> Đã đọc</button>
-        <button class="tab-btn" data-status="wishlist" role="tab"><span class="ui-ico" data-ui-ico="heart"></span> Kế hoạch mua</button>
+        <button class="tab-btn" data-status="wishlist" role="tab"><span class="ui-ico" data-ui-ico="heart"></span> Kế hoạch mua <span class="tab-dot hidden" id="wishlistTabDot"></span></button>
         <button class="tab-btn" data-status="borrowed" role="tab"><span class="ui-ico" data-ui-ico="share"></span> Đang mượn</button>
         <button class="tab-btn" data-status="quotes" role="tab"><span class="ui-ico" data-ui-ico="quote"></span> Sổ trích dẫn</button>
         <button class="tab-btn" data-status="budget" role="tab"><span class="ui-ico" data-ui-ico="wallet"></span> Thống kê &amp; Ngân sách</button>
@@ -455,6 +459,23 @@
     </div>
   </div>
 
+  <!-- Modal: Notification Center (Thông báo hoạt động mới) -->
+  <div class="modal-backdrop hidden" id="notifModal">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h2>🔔 Thông báo hoạt động mới</h2>
+        <button class="modal-close" data-close="notifModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="notif-toolbar">
+          <span class="notif-subtitle" id="notifSubtitle">Hoạt động từ thành viên khác</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnMarkAllNotifRead">✓ Đã xem hết</button>
+        </div>
+        <div id="notifList" class="notif-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Smart Book Picker (Hôm nay đọc gì?) -->
   <div class="modal-backdrop hidden" id="pickerModal">
     <div class="modal-box modal-md">
@@ -495,6 +516,7 @@
     <button type="button" class="mob-nav-btn" data-mob-nav="wishlist">
       <span class="ui-ico" data-ui-ico="heart"></span>
       <span>KH Mua</span>
+      <span class="mob-nav-dot hidden" id="mobWishlistDot"></span>
     </button>
     <button type="button" class="mob-nav-btn" data-mob-nav="settings">
       <span class="ui-ico" data-ui-ico="settings"></span>
@@ -505,9 +527,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="js/snoopy-icons.js?v=15"></script>
-  <script src="js/config.js?v=15"></script>
-  <script src="js/api.js?v=15"></script>
-  <script src="js/app.js?v=15"></script>
+  <script src="js/snoopy-icons.js?v=16"></script>
+  <script src="js/config.js?v=16"></script>
+  <script src="js/api.js?v=16"></script>
+  <script src="js/app.js?v=16"></script>
 </body>
 </html>
