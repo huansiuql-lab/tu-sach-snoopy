@@ -471,18 +471,19 @@
   }
 
   function renderCoverHtml(book, extraClass = '') {
-    if (book.coverUrl) {
-      return `<div class="book-cover ${extraClass}"><img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" loading="lazy" /></div>`;
-    }
     const art = pickInkArtwork(book);
-    return `
-      <div class="book-cover ${extraClass}">
-        <div class="book-cover-fallback">
-          ${art}
-          <span class="cover-fallback-title">${escapeHtml(book.title.slice(0, 26))}${book.title.length > 26 ? '…' : ''}</span>
+    const shortTitle = `${escapeHtml(book.title.slice(0, 26))}${book.title.length > 26 ? '…' : ''}`;
+    const fallbackHtml = `<div class="book-cover-fallback">${art}<span class="cover-fallback-title">${shortTitle}</span></div>`;
+    if (book.coverUrl) {
+      return `
+        <div class="book-cover ${extraClass}">
+          <img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" loading="lazy"
+            onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" />
+          <div class="book-cover-fallback" style="display:none">${art}<span class="cover-fallback-title">${shortTitle}</span></div>
         </div>
-      </div>
-    `;
+      `;
+    }
+    return `<div class="book-cover ${extraClass}">${fallbackHtml}</div>`;
   }
 
   function mountSnoopyDecor() {
@@ -657,8 +658,9 @@
           }
         }
         if (q) {
-          const hay = `${b.title} ${b.author} ${b.genre} ${b.volume} ${b.quote} ${b.location}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+          const qNorm = normalizeText(q);
+          const hayNorm = normalizeText(`${b.title} ${b.author} ${b.genre} ${b.volume} ${b.quote} ${b.location}`);
+          if (qNorm && !hayNorm.includes(qNorm)) return false;
         }
         return true;
       })
@@ -826,6 +828,52 @@
     const topGenre = Object.entries(genreCounts).sort((a, b) => b[1] - a[1])[0];
     const topAuthor = Object.entries(authorCounts).sort((a, b) => b[1] - a[1])[0];
 
+    // V12: Album Kỷ niệm Đọc sách theo Tháng/Năm (Reading Timeline)
+    const monthGroups = {};
+    logs.forEach((l) => {
+      const d = String(l.date || '');
+      const ym = /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : 'Khác';
+      if (!monthGroups[ym]) monthGroups[ym] = [];
+      monthGroups[ym].push(l);
+    });
+    const sortedMonths = Object.keys(monthGroups).sort((a, b) => b.localeCompare(a));
+
+    const timelineHtml = sortedMonths.length ? sortedMonths.map((ym) => {
+      const mLogs = monthGroups[ym];
+      const [yyyy, mm] = ym.includes('-') ? ym.split('-') : ['', ''];
+      const heading = yyyy ? `Tháng ${Number(mm)}/${yyyy}` : 'Gần đây';
+      const doneInMonth = mLogs.filter((l) => l.action === 'Hoàn thành').length;
+      return `
+        <section class="timeline-month-card">
+          <div class="timeline-month-head">
+            <h3>🗓️ ${escapeHtml(heading)}</h3>
+            <span class="timeline-month-meta">${mLogs.length} hoạt động${doneInMonth ? ` · 🎉 ${doneInMonth} cuốn hoàn thành` : ''}</span>
+          </div>
+          <div class="timeline-month-items">
+            ${mLogs.map((l) => {
+              const book = books.find((b) => b.id === l.bookId);
+              const bookTitle = book ? book.title : l.bookId;
+              const cleanNote = String(l.note || '').replace(/\[PCT:\d+\]/g, '').replace(/\[MARK:[^\]]+\]/g, '').trim();
+              return `
+                <article class="feed-card" data-id="${escapeHtml(l.bookId)}">
+                  <div>
+                    <div style="font-weight:600;margin-bottom:3px">
+                      <span style="color:var(--accent)">${escapeHtml(l.member)}</span>
+                      · ${escapeHtml(l.action)}
+                      · <strong>${escapeHtml(bookTitle)}</strong>
+                      ${Number(l.rating) > 0 ? ` ${renderStars(l.rating)}` : ''}
+                    </div>
+                    ${cleanNote ? `<div style="font-size:0.84rem;color:var(--ink-secondary)">${escapeHtml(cleanNote)}</div>` : ''}
+                  </div>
+                  <small style="color:var(--ink-muted);white-space:nowrap">${escapeHtml(l.date)}</small>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }).join('') : '<p style="font-size:0.86rem;color:var(--ink-muted)">Chưa có hoạt động gần đây.</p>';
+
     emptyEl.classList.add('hidden');
     container.className = 'feed-list';
     container.innerHTML = `
@@ -843,24 +891,7 @@
           <span class="taste-stat-val">${topAuthor ? `${escapeHtml(topAuthor[0])} (${topAuthor[1]})` : '—'}</span>
         </div>
       </section>
-      ${logs.length ? logs.map((l) => {
-        const book = books.find((b) => b.id === l.bookId);
-        const bookTitle = book ? book.title : l.bookId;
-        return `
-          <article class="feed-card" data-id="${escapeHtml(l.bookId)}">
-            <div>
-              <div style="font-weight:600;margin-bottom:3px">
-                <span style="color:var(--accent)">${escapeHtml(l.member)}</span>
-                · ${escapeHtml(l.action)}
-                · <strong>${escapeHtml(bookTitle)}</strong>
-                ${Number(l.rating) > 0 ? ` ${renderStars(l.rating)}` : ''}
-              </div>
-              <div style="font-size:0.84rem;color:var(--ink-secondary)">${escapeHtml(l.note)}</div>
-            </div>
-            <small style="color:var(--ink-muted);white-space:nowrap">${escapeHtml(l.date)}</small>
-          </article>
-        `;
-      }).join('') : '<p style="font-size:0.86rem;color:var(--ink-muted)">Chưa có hoạt động gần đây.</p>'}
+      ${timelineHtml}
     `;
 
     container.querySelectorAll('[data-id]').forEach((el) => {
@@ -1200,7 +1231,10 @@
       <section class="plan-section">
         <div class="plan-section-head">
           <h3>✅ Đã thống nhất mua chung đợt này (${agreed.length} cuốn)</h3>
-          <span class="price-tag">Dự kiến: ${formatVND(sumPrice(agreed))}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="price-tag">Dự kiến: ${formatVND(sumPrice(agreed))}</span>
+            ${agreed.length ? `<button type="button" class="btn btn-secondary btn-sm" id="btnCopyAgreedPlan">📋 Chép danh sách chốt mua</button>` : ''}
+          </div>
         </div>
         <div class="plan-cards-list">
           ${agreed.length ? agreed.map((x) => renderCard(x, 'agreed')).join('') : '<p style="font-size:0.84rem;color:var(--ink-muted)">Chưa có cuốn nào đủ 2 người tán thành. Hãy bấm “👍 Tán thành mua chung” ở danh sách bên dưới.</p>'}
@@ -1245,9 +1279,45 @@
         shareNotifyZalo(`${me} đang xem cuốn "${b.title}" (${formatVND(b.price)}) trong Kế hoạch mua. Vào xem và chốt cùng nhé!`);
       });
     });
+
+    const btnCopyAgreed = $('btnCopyAgreedPlan');
+    if (btnCopyAgreed) {
+      btnCopyAgreed.addEventListener('click', () => {
+        const lines = agreed.map(({ book }, i) =>
+          `${i + 1}. ${book.title} — ${book.author || 'Chưa rõ'} (${formatVND(book.price)})${book.link ? `\n   Link: ${book.link}` : ''}`
+        );
+        const summary = `🛒 DANH SÁCH CHỐT MUA CHUNG (${agreed.length} cuốn · Tổng ${formatVND(sumPrice(agreed))}):\n${lines.join('\n')}`;
+        shareNotifyZalo(summary);
+      });
+    }
   }
 
-  // V7: Không gian 2 — Bản đồ Tình hình Đọc độc lập của từng thành viên
+  async function quickBumpMemberProgress(bookId, nextPct) {
+    const book = state.data.books.find((b) => b.id === bookId);
+    if (!book) return;
+    const me = settings.activeUser || 'Thành viên';
+    const pct = Math.max(0, Math.min(100, Number(nextPct) || 0));
+    try {
+      await API.addLog(settings, state.data, {
+        logId: generateId('LG'),
+        bookId: book.id,
+        member: me,
+        action: pct >= 100 ? 'Hoàn thành' : 'Cập nhật tiến độ',
+        rating: 0,
+        note: pct >= 100 ? `Đã đọc xong 100% [PCT:100]` : `Đọc tới ${pct}% [PCT:${pct}]`,
+        date: todayISO()
+      });
+      if (pct >= 100 && book.status !== 'completed') {
+        await API.upsertBook(settings, state.data, { ...book, status: 'completed', progress: 100, updatedAt: todayISO() });
+      }
+      renderAll();
+      showToast(pct >= 100 ? `🎉 Chúc mừng ${me} đã đọc xong "${book.title}"!` : `Đã cập nhật "${book.title}" lên ${pct}%`);
+    } catch (err) {
+      showToast('Lỗi cập nhật tiến độ: ' + err.message);
+    }
+  }
+
+  // V7+V12: Không gian 2 — Bản đồ Tình hình Đọc độc lập + Nút cập nhật nhanh 1 chạm
   function renderReadingBoard() {
     const container = $('booksContainer');
     const emptyEl = $('emptyState');
@@ -1261,6 +1331,7 @@
       const readingList = [];
       let doneCount = 0;
       let unreadCount = 0;
+      const isMeCol = memberMatches(m, me);
 
       ownedBooks.forEach((b) => {
         const st = getMemberReadingState(b, m);
@@ -1286,6 +1357,12 @@
                 <div class="progress-track"><div class="progress-fill" style="width:${st.progress}%"></div></div>
                 <span>${st.progress}%</span>
               </div>
+              ${isMeCol ? `
+                <div class="reader-quick-btns">
+                  <button type="button" class="btn btn-secondary btn-xs" data-quick-book="${escapeHtml(book.id)}" data-quick-pct="${Math.min(100, st.progress + 10)}">+10%</button>
+                  <button type="button" class="btn btn-primary btn-xs" data-quick-book="${escapeHtml(book.id)}" data-quick-pct="100">✓ Xong</button>
+                </div>
+              ` : ''}
             </div>
           `).join('') : '<p style="font-size:0.82rem;color:var(--ink-muted)">Hiện chưa có cuốn nào đang đọc dở.</p>'}
         </article>
@@ -1315,6 +1392,13 @@
         </div>
       </section>
     `;
+
+    container.querySelectorAll('[data-quick-book]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        quickBumpMemberProgress(btn.dataset.quickBook, Number(btn.dataset.quickPct));
+      });
+    });
 
     container.querySelectorAll('[data-id]').forEach((el) => {
       el.addEventListener('click', () => openDetailModal(el.dataset.id));
@@ -1393,16 +1477,32 @@
               </div>
             </div>
             <div class="book-card-footer">
-              ${b.status !== 'wishlist' ? `
-                <div class="card-readers-line">
-                  ${(state.data.members || []).map((m) => {
-                    const st = getMemberReadingState(b, m);
-                    const cls = st.status === 'completed' ? 'is-done' : st.status === 'reading' ? 'is-reading' : '';
-                    const txt = st.status === 'completed' ? 'Đã đọc' : st.status === 'reading' ? `${st.progress}%` : 'Chưa đọc';
-                    return `<span class="reader-chip ${cls}">${escapeHtml(m)}: ${txt}</span>`;
-                  }).join('')}
-                </div>
-              ` : `
+              ${b.status !== 'wishlist' ? (() => {
+                const mStates = (state.data.members || []).map((m) => ({ m, st: getMemberReadingState(b, m) }));
+                const activeReaders = mStates.filter((x) => x.st.status === 'reading' || x.st.status === 'completed');
+                if (activeReaders.length >= 2 && mStates.some((x) => x.st.status === 'reading')) {
+                  return `
+                    <div class="buddy-bars" title="Cùng đọc 1 cuốn">
+                      ${mStates.map(({ m, st }) => `
+                        <div class="buddy-bar-row">
+                          <span class="buddy-name">${escapeHtml(m)}</span>
+                          <div class="buddy-track"><div class="buddy-fill ${st.status === 'completed' ? 'is-done' : ''}" style="width:${st.progress}%"></div></div>
+                          <span class="buddy-pct">${st.progress}%</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="card-readers-line">
+                    ${mStates.map(({ m, st }) => {
+                      const cls = st.status === 'completed' ? 'is-done' : st.status === 'reading' ? 'is-reading' : '';
+                      const txt = st.status === 'completed' ? 'Đã đọc' : st.status === 'reading' ? `${st.progress}%` : 'Chưa đọc';
+                      return `<span class="reader-chip ${cls}">${escapeHtml(m)}: ${txt}</span>`;
+                    }).join('')}
+                  </div>
+                `;
+              })() : `
                 <div class="card-bottom-line">
                   <span>Ưu tiên: <strong>${escapeHtml(b.priority || 'Trung bình')}</strong></span>
                   <span class="price-tag">${formatVND(b.price)}</span>
@@ -1613,9 +1713,10 @@
     if (!listEl) return;
 
     if (subEl) {
-      subEl.textContent = unreadCount > 0
+      const syncSuffix = lastSyncLabel ? ` · Cập nhật ${lastSyncLabel}` : '';
+      subEl.textContent = (unreadCount > 0
         ? `Bạn có ${unreadCount} hoạt động chưa xem`
-        : 'Bạn đã xem hết mọi hoạt động gần đây';
+        : 'Bạn đã xem hết mọi hoạt động gần đây') + syncSuffix;
     }
 
     if (!items.length) {
@@ -1670,8 +1771,17 @@
   function openModal(id) {
     $(id).classList.remove('hidden');
   }
+  let readingTimerInterval = null;
+  function stopReadingTimer() {
+    if (readingTimerInterval) {
+      clearInterval(readingTimerInterval);
+      readingTimerInterval = null;
+    }
+  }
+
   function closeModal(id) {
     if (id === 'bookModal') stopIsbnScanner();
+    if (id === 'detailModal') stopReadingTimer();
     $(id).classList.add('hidden');
   }
 
@@ -1689,6 +1799,7 @@
   function normalizeText(str) {
     return String(str || '')
       .toLowerCase()
+      .replace(/đ/g, 'd')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9\s]/g, ' ')
@@ -1926,6 +2037,14 @@
           <div class="bookmark-row">
             <input type="text" id="quickBookmarkInput" value="${escapeHtml(mySt.bookmark || '')}" placeholder="${book.format === 'Audiobook' ? 'Mốc nghe: VD Chương 3 · 42:15' : 'Mốc đọc: VD Trang 120/300 hoặc Chương 5'}" />
           </div>
+          <div class="reading-timer-bar" id="readingTimerBar">
+            <span>⏱️ Hẹn giờ đọc:</span>
+            <button type="button" class="btn btn-ghost btn-xs" data-timer-min="15">15p</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-timer-min="20">20p</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-timer-min="30">30p</button>
+            <span class="timer-display hidden" id="timerDisplay">20:00</span>
+            <button type="button" class="btn btn-danger btn-xs hidden" id="btnStopTimer">Dừng</button>
+          </div>
         </div>`;
       })() : ''}
 
@@ -1974,11 +2093,23 @@
 
       ${(() => {
         const members = state.data.members || [];
+        const mySt = getMemberReadingState(book, activeUser);
         const perMember = members.map((m) => {
-          const rev = logs.find((l) => l.member === m && (Number(l.rating) > 0 || l.action === 'Đánh giá'));
-          return rev ? `<div class="dual-review-box"><strong>${escapeHtml(m)}</strong> ${renderStars(rev.rating)}<div style="margin-top:4px;color:var(--ink-secondary)">${escapeHtml(rev.note)}</div></div>` : '';
+          const rev = logs.find((l) => memberMatches(l.member, m) && (Number(l.rating) > 0 || l.action === 'Đánh giá'));
+          if (!rev) return '';
+          const hideSpoiler = mySt.status !== 'completed' && !memberMatches(m, activeUser);
+          return `
+            <div class="dual-review-box">
+              <strong>${escapeHtml(m)}</strong> ${renderStars(rev.rating)}
+              ${hideSpoiler ? `
+                <div class="spoiler-shield" title="Chạm để hiện cảm nhận">
+                  <span class="spoiler-text">${escapeHtml(rev.note)}</span>
+                  <span class="spoiler-hint">👁️ Chạm để xem cảm nhận của ${escapeHtml(m)} (tránh lộ nội dung)</span>
+                </div>
+              ` : `<div style="margin-top:4px;color:var(--ink-secondary)">${escapeHtml(rev.note)}</div>`}
+            </div>`;
         }).filter(Boolean);
-        return perMember.length >= 2 ? `<div class="dual-reviews-grid">${perMember.join('')}</div>` : '';
+        return perMember.length >= 1 ? `<div class="dual-reviews-grid">${perMember.join('')}</div>` : '';
       })()}
 
       <div class="log-section">
@@ -2028,6 +2159,52 @@
       closeModal('detailModal');
       openBookModal(book);
     });
+
+    // Spoiler Shield toggle
+    $('detailModalBody').querySelectorAll('.spoiler-shield').forEach((el) => {
+      el.addEventListener('click', () => el.classList.toggle('revealed'));
+    });
+
+    // Mini Reading Timer (15 / 20 / 30 min)
+    stopReadingTimer();
+    const timerDisp = $('timerDisplay');
+    const btnStopTimer = $('btnStopTimer');
+    $('detailModalBody').querySelectorAll('[data-timer-min]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopReadingTimer();
+        let remaining = Number(btn.dataset.timerMin) * 60;
+        const renderTick = () => {
+          const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
+          const ss = String(remaining % 60).padStart(2, '0');
+          if (timerDisp) timerDisp.textContent = `${mm}:${ss}`;
+        };
+        if (timerDisp) timerDisp.classList.remove('hidden');
+        if (btnStopTimer) btnStopTimer.classList.remove('hidden');
+        renderTick();
+        showToast(`⏱️ Bắt đầu hẹn giờ đọc ${btn.dataset.timerMin} phút. Chúc đọc sách thư giãn!`);
+        readingTimerInterval = setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            stopReadingTimer();
+            if (timerDisp) timerDisp.textContent = '00:00';
+            if (btnStopTimer) btnStopTimer.classList.add('hidden');
+            showToast('🎉 Hết giờ đọc! Kéo thanh tiến độ phía trên để lưu mốc hôm nay nhé.');
+            const sl = $('quickProgressSlider');
+            if (sl) sl.focus();
+            return;
+          }
+          renderTick();
+        }, 1000);
+      });
+    });
+    if (btnStopTimer) {
+      btnStopTimer.addEventListener('click', () => {
+        stopReadingTimer();
+        if (timerDisp) timerDisp.classList.add('hidden');
+        btnStopTimer.classList.add('hidden');
+        showToast('Đã dừng hẹn giờ đọc.');
+      });
+    }
 
     const btnDetailShare = $('btnDetailShareZalo');
     if (btnDetailShare) {
@@ -2522,7 +2699,16 @@
     showToast('Đã khôi phục dữ liệu mẫu.');
   });
 
-  // Sync Function
+  // Sync Function + Auto-Sync on Mobile Resume (visibilitychange / focus)
+  let lastSyncTs = 0;
+  let lastSyncLabel = '';
+
+  function formatTimeHHMM(d) {
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
   async function syncNow(showMessage = false) {
     if (!API.isLiveMode(settings)) {
       updateSyncIndicator('local', 'Chế độ Demo (Lưu trên trình duyệt)');
@@ -2533,13 +2719,42 @@
     try {
       const res = await API.fetchAll(settings);
       state.data = res.data;
+      lastSyncTs = Date.now();
+      lastSyncLabel = formatTimeHHMM(new Date());
       renderAll();
-      updateSyncIndicator('live', 'Đã kết nối Google Sheets (Đọc/Ghi 2 chiều)');
-      if (showMessage) showToast('Đồng bộ Google Sheets thành công!');
+      updateSyncIndicator('live', `Đã đồng bộ lúc ${lastSyncLabel}`);
+      if (showMessage) showToast(`Đồng bộ thành công (${lastSyncLabel})!`);
     } catch (err) {
       updateSyncIndicator('error', 'Lỗi kết nối Sheets — đang hiển thị bản đệm');
-      showToast('Không thể kết nối Google Sheets: ' + err.message);
+      if (showMessage) showToast('Không thể kết nối Google Sheets: ' + err.message);
     }
+  }
+
+  function autoSyncIfStale(minAgeMs = 45000) {
+    if (!settings.unlocked || !API.isLiveMode(settings)) return;
+    if (Date.now() - lastSyncTs < minAgeMs) return;
+    syncNow(false);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') autoSyncIfStale(45000);
+  });
+  window.addEventListener('focus', () => autoSyncIfStale(60000));
+
+  // Keyboard Escape to close open modals
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const openModals = Array.from(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
+    if (openModals.length > 0) {
+      closeModal(openModals[openModals.length - 1].id);
+    }
+  });
+
+  // Register lightweight Offline Service Worker (HTTPS only)
+  if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
   }
 
   // V11: Tầng 3 — So khớp mờ chống mua trùng ngay trong Tủ sách hiện có
@@ -3068,6 +3283,7 @@
     $('btnOpenNotif').addEventListener('click', () => {
       renderNotifications();
       openModal('notifModal');
+      autoSyncIfStale(25000);
     });
   }
 

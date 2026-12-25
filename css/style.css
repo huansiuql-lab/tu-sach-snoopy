@@ -2700,3 +2700,203 @@ body.night-paper .autofill-shelf-match {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* =====================================================
+   V12: Core Mobile Polish + Buddy Read + Spoiler Shield + Timer + Timeline
+   ===================================================== */
+.btn-xs {
+  padding: 4px 9px !important;
+  font-size: 0.74rem !important;
+  min-height: 30px !important;
+}
+
+.reader-quick-btns {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.buddy-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.buddy-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}
+
+.buddy-name {
+  min-width: 54px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.buddy-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.buddy-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.buddy-fill.is-done {
+  background: #2D6A4F;
+}
+
+.buddy-pct {
+  min-width: 32px;
+  text-align: right;
+  font-weight: 600;
+}
+
+/* Spoiler Shield */
+.spoiler-shield {
+  position: relative;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px dashed var(--line-strong);
+  cursor: pointer;
+}
+
+.spoiler-shield .spoiler-text {
+  filter: blur(6px);
+  user-select: none;
+  color: var(--ink-secondary);
+  transition: filter 0.2s ease;
+}
+
+.spoiler-shield .spoiler-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(250, 247, 242, 0.55);
+  border-radius: var(--radius-sm);
+}
+
+body.night-paper .spoiler-shield .spoiler-hint {
+  background: rgba(28, 25, 23, 0.65);
+}
+
+.spoiler-shield.revealed .spoiler-text {
+  filter: none;
+  user-select: text;
+}
+
+.spoiler-shield.revealed .spoiler-hint {
+  display: none;
+}
+
+/* Mini Reading Timer */
+.reading-timer-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.timer-display {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* Reading Timeline Album */
+.timeline-month-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.timeline-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.timeline-month-head h3 {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+}
+
+.timeline-month-meta {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.timeline-month-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Mobile Header Polish (360-390px + Large Text A+ safe) */
+@media (max-width: 640px) {
+  .header-actions {
+    gap: 5px !important;
+    flex-wrap: nowrap;
+  }
+
+  .user-badge-fixed {
+    padding: 4px 9px;
+    font-size: 0.74rem;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn-comfort,
+  .btn-notif {
+    min-width: 36px !important;
+    min-height: 36px !important;
+    padding: 4px 7px !important;
+    font-size: 0.84rem !important;
+  }
+
+  html.large-text .user-badge-fixed {
+    font-size: 0.78rem;
+    max-width: 88px;
+  }
+}
