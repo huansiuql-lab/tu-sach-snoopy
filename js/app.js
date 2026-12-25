@@ -1765,6 +1765,14 @@
     $('autoFillQuery').value = '';
     $('autoFillResults').innerHTML = '';
     $('autoFillResults').classList.add('hidden');
+    if ($('autoFillShelfMatch')) {
+      $('autoFillShelfMatch').innerHTML = '';
+      $('autoFillShelfMatch').classList.add('hidden');
+    }
+    if ($('autoFillExternalLinks')) {
+      $('autoFillExternalLinks').innerHTML = '';
+      $('autoFillExternalLinks').classList.add('hidden');
+    }
     $('autoFillBox').classList.toggle('hidden', isEdit);
     updateFormatHints();
     openModal('bookModal');
@@ -2534,31 +2542,123 @@
     }
   }
 
-  // Auto-Fill Book Lookup
-  async function runAutoFillLookup() {
-    const q = $('autoFillQuery').value.trim();
-    if (!q) {
-      showToast('Nhập tên sách hoặc mã ISBN để tìm tự động.');
+  // V11: Tầng 3 — So khớp mờ chống mua trùng ngay trong Tủ sách hiện có
+  function checkShelfFuzzyMatch(rawQuery) {
+    const box = $('autoFillShelfMatch');
+    if (!box) return;
+    const norm = normalizeText(rawQuery);
+    if (norm.length < 3 || /^https?:\/\//i.test(rawQuery.trim())) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
       return;
     }
+    const tokens = norm.split(' ').filter((t) => t.length >= 2);
+    if (!tokens.length) {
+      box.classList.add('hidden');
+      return;
+    }
+    const hits = (state.data.books || [])
+      .map((b) => {
+        const hay = normalizeText(`${b.title} ${b.author}`);
+        if (!hay) return null;
+        if (hay.includes(norm)) return { book: b, score: 100 };
+        const matched = tokens.filter((t) => hay.includes(t)).length;
+        const ratio = matched / tokens.length;
+        if (matched >= 2 && ratio >= 0.6) return { book: b, score: Math.round(ratio * 80) };
+        return null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    if (!hits.length) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    box.innerHTML = `
+      <div style="font-weight:700">⚠️ Sách tương tự đã có trong Tủ sách (tránh mua trùng):</div>
+      ${hits.map(({ book }) => {
+        const st = (STATUS_META[book.status] || STATUS_META.reading).label;
+        return `
+          <div class="autofill-shelf-hit">
+            <span><strong>${escapeHtml(book.title)}</strong> (${escapeHtml(book.author || 'Chưa rõ tác giả')}) — <em>${escapeHtml(st)}</em></span>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-existing="${escapeHtml(book.id)}">Xem cuốn này</button>
+          </div>
+        `;
+      }).join('')}
+    `;
+    box.classList.remove('hidden');
+    box.querySelectorAll('[data-open-existing]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        closeModal('bookModal');
+        openDetailModal(btn.dataset.openExisting);
+      });
+    });
+  }
+
+  // V11: Tầng 2 — Lối tắt kiểm chứng tên bìa & giá thực tế trên Tiki / Fahasa / Google Sách VN
+  function renderExternalBookStoreLinks(queryStr) {
+    const extEl = $('autoFillExternalLinks');
+    if (!extEl) return;
+    const q = String(queryStr || '').trim();
+    if (!q) {
+      extEl.classList.add('hidden');
+      return;
+    }
+    const enc = encodeURIComponent(q);
+    extEl.innerHTML = `
+      <span>Kiểm chứng tên bìa &amp; giá bán thực tế:</span>
+      <a class="autofill-ext-btn" href="https://tiki.vn/search?q=${enc}&category=8322" target="_blank" rel="noopener">🛒 Xem trên Tiki</a>
+      <a class="autofill-ext-btn" href="https://www.fahasa.com/searchengine?q=${enc}" target="_blank" rel="noopener">📕 Xem trên Fahasa</a>
+      <a class="autofill-ext-btn" href="https://www.google.com/search?q=${encodeURIComponent('sách ' + q)}" target="_blank" rel="noopener">🔎 Google Sách VN</a>
+    `;
+    extEl.classList.remove('hidden');
+  }
+
+  // Auto-Fill Book Lookup (V11: 3-Tier Multi-source + Store URL Paste + Fuzzy VN Ranking)
+  async function runAutoFillLookup() {
+    const rawInput = $('autoFillQuery').value.trim();
+    if (!rawInput) {
+      showToast('Nhập tên sách, tác giả, mã ISBN hoặc dán link Tiki/Fahasa.');
+      return;
+    }
+
+    let searchQuery = rawInput;
+    const parsedUrl = API.parseBookStoreUrl ? API.parseBookStoreUrl(rawInput) : null;
+    if (parsedUrl && parsedUrl.isUrl) {
+      $('fieldLink').value = parsedUrl.url;
+      if (parsedUrl.slugQuery && parsedUrl.slugQuery.length >= 2) {
+        searchQuery = parsedUrl.slugQuery;
+        showToast(`Đã lưu link ${parsedUrl.store} và đang tra thông tin sách...`);
+      } else {
+        showToast(`Đã lưu đường dẫn ${parsedUrl.store} vào mục Link mua sách!`);
+        return;
+      }
+    }
+
+    checkShelfFuzzyMatch(searchQuery);
+    renderExternalBookStoreLinks(searchQuery);
+
     const btn = $('btnAutoFill');
     const resultsEl = $('autoFillResults');
     btn.disabled = true;
     btn.textContent = 'Đang tìm...';
     resultsEl.classList.remove('hidden');
-    resultsEl.innerHTML = '<div style="font-size:0.82rem;padding:4px">Đang tra cứu trên Google Books...</div>';
+    resultsEl.innerHTML = '<div style="font-size:0.82rem;padding:6px">Đang tra cứu song song OpenLibrary, Google Books &amp; Wikipedia VN...</div>';
 
     try {
-      const items = await API.lookupBookOnline(q);
+      const items = await API.lookupBookOnline(searchQuery);
       if (items.length === 0) {
-        resultsEl.innerHTML = '<div style="font-size:0.82rem;padding:4px">Không tìm thấy kết quả phù hợp. Thử từ khóa ngắn hơn.</div>';
+        resultsEl.innerHTML = '<div style="font-size:0.82rem;padding:6px;color:var(--ink-secondary)">Chưa thấy bản khớp tự động. Anh bấm <strong>🛒 Xem trên Tiki</strong> hoặc <strong>📕 Xem trên Fahasa</strong> bên dưới để lấy đúng tên bìa tiếng Việt &amp; giá bán nhé.</div>';
       } else {
         resultsEl.innerHTML = items.map((item, idx) => `
           <button type="button" class="autofill-item" data-pick="${idx}">
             ${item.coverUrl ? `<img class="autofill-thumb" src="${escapeHtml(item.coverUrl)}" alt="" />` : '<div class="autofill-thumb"></div>'}
-            <div>
-              <div style="font-weight:700;font-size:0.84rem">${escapeHtml(item.title)}</div>
-              <div style="font-size:0.76rem;color:var(--ink-muted)">${escapeHtml(item.author || 'Không rõ tác giả')} · ${escapeHtml(item.genre)}</div>
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:700;font-size:0.84rem">${escapeHtml(item.title)}<span class="autofill-source-tag">${escapeHtml(item.source || 'Web')}</span></div>
+              <div style="font-size:0.76rem;color:var(--ink-muted)">${escapeHtml(item.author || 'Chưa rõ tác giả')} · ${escapeHtml(item.genre)}</div>
             </div>
           </button>
         `).join('');
@@ -2573,7 +2673,7 @@
             if (picked.link && !$('fieldLink').value) $('fieldLink').value = picked.link;
             resultsEl.classList.add('hidden');
             checkDuplicateTitle();
-            showToast('Đã điền tự động thông tin sách & ảnh bìa!');
+            showToast('Đã điền tự động thông tin sách!');
           });
         });
       }
@@ -2581,7 +2681,7 @@
       resultsEl.innerHTML = `<div style="font-size:0.82rem;color:var(--red-dark)">Lỗi tra cứu: ${escapeHtml(err.message)}</div>`;
     } finally {
       btn.disabled = false;
-      btn.textContent = '🔍 Tìm tự động';
+      btn.textContent = '🔍 Tìm đa nguồn';
     }
   }
 
@@ -2659,6 +2759,15 @@
     if (e.key === 'Enter') {
       e.preventDefault();
       runAutoFillLookup();
+    }
+  });
+  $('autoFillQuery').addEventListener('input', (e) => {
+    const val = e.target.value.trim();
+    checkShelfFuzzyMatch(val);
+    if (val.length >= 2 && !/^https?:\/\//i.test(val)) {
+      renderExternalBookStoreLinks(val);
+    } else if ($('autoFillExternalLinks')) {
+      $('autoFillExternalLinks').classList.add('hidden');
     }
   });
   $('fieldTitle').addEventListener('input', checkDuplicateTitle);

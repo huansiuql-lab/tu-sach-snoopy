@@ -2625,3 +2625,78 @@ body.night-paper .notif-item.unread {
 .toast-share-btn:hover {
   background: rgba(255, 255, 255, 0.28);
 }
+
+/* =====================================================
+   V11: 3-Tier Smart Book Search (Multi-source + VN Stores + Fuzzy Shelf Check)
+   ===================================================== */
+.autofill-source-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.autofill-ext-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.autofill-ext-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.autofill-ext-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.autofill-shelf-match {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: #FFF7E6;
+  border: 1px solid #E5C78B;
+  font-size: 0.8rem;
+  color: #5C4212;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.night-paper .autofill-shelf-match {
+  background: #332B1E;
+  border-color: #6B5733;
+  color: #F0D9A8;
+}
+
+.autofill-shelf-hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
