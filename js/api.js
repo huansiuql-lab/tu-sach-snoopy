@@ -18,14 +18,27 @@ window.SnoopyAPI = (function () {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   }
 
+  const PLACEHOLDER_MEMBER_RE = /^thành\s*viên\s*[12]$/i;
+
+  function sanitizeShelfData(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const rawMembers = Array.isArray(src.members) ? src.members.filter((m) => m && !PLACEHOLDER_MEMBER_RE.test(String(m).trim())) : [];
+    const members = rawMembers.length ? rawMembers : ['Huấn', 'Snoopy'];
+    const books = Array.isArray(src.books) ? src.books : [];
+    const logs = Array.isArray(src.logs)
+      ? src.logs.filter((l) => l && !PLACEHOLDER_MEMBER_RE.test(String(l.member || '').trim()))
+      : [];
+    return { members, books, logs };
+  }
+
   function loadLocalData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) return sanitizeShelfData(JSON.parse(raw));
     } catch {
       // Fallback to default
     }
-    const clone = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    const clone = sanitizeShelfData(JSON.parse(JSON.stringify(DEFAULT_DATA)));
     saveLocalData(clone);
     return clone;
   }
@@ -87,11 +100,11 @@ window.SnoopyAPI = (function () {
       }
     }
 
-    const data = {
-      members: json.members && json.members.length ? json.members : ['Thành viên 1', 'Thành viên 2'],
+    const data = sanitizeShelfData({
+      members: json.members && json.members.length ? json.members : ['Huấn', 'Snoopy'],
       books: Array.isArray(json.books) ? json.books : [],
       logs: Array.isArray(json.logs) ? json.logs : []
-    };
+    });
     saveLocalData(data);
     return { mode: 'live', data };
   }

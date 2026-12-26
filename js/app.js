@@ -553,14 +553,14 @@
 
   // Populate Dynamic Selects (Members & Genres)
   function populateDropdowns() {
-    const members = state.data.members || ['Thành viên 1', 'Thành viên 2'];
+    const members = state.data.members || ['Huấn', 'Snoopy'];
 
     // Active user switcher (nằm gọn trong Cài đặt) + nhãn cố định trên thanh tiêu đề
     const activeSel = $('activeUserSelect');
     if (activeSel) {
       activeSel.innerHTML = members.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
       if (!members.includes(settings.activeUser)) {
-        settings.activeUser = members[0] || 'Thành viên 1';
+        settings.activeUser = members[0] || 'Huấn';
         API.saveSettings(settings);
       }
       activeSel.value = settings.activeUser;
@@ -2676,7 +2676,7 @@
         const parsed = JSON.parse(reader.result);
         if (!Array.isArray(parsed.books)) throw new Error('File JSON không đúng định dạng tủ sách.');
         state.data = {
-          members: parsed.members || ['Thành viên 1', 'Thành viên 2'],
+          members: parsed.members || ['Huấn', 'Snoopy'],
           books: parsed.books,
           logs: parsed.logs || []
         };

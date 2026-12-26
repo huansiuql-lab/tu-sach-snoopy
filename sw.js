@@ -1,14 +1,14 @@
-// Snoopy Shared Bookshelf — Lightweight Offline Service Worker (v18)
-const CACHE_NAME = 'tu-sach-snoopy-v18';
+// Snoopy Shared Bookshelf — Lightweight Offline Service Worker (v19)
+const CACHE_NAME = 'tu-sach-snoopy-v19';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=18',
-  './js/snoopy-icons.js?v=18',
-  './js/config.js?v=18',
-  './js/api.js?v=18',
-  './js/app.js?v=18',
+  './css/style.css?v=19',
+  './js/snoopy-icons.js?v=19',
+  './js/config.js?v=19',
+  './js/api.js?v=19',
+  './js/app.js?v=19',
   './assets/snoopy-smile.jpg',
   './assets/snoopy-heart.jpg',
   './assets/snoopy-flower.jpg',
